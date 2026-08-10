@@ -1105,11 +1105,11 @@ const I18N = {
 
 // ── Smart Location & Timezone Language Detection ──────────────────────────────
 function detectLang() {
-  const url = new URLSearchParams(location.search).get('lang');
-  if (url && I18N[url]) return url;
-
   const stored = localStorage.getItem('sendlyy_lang');
   if (stored && I18N[stored]) return stored;
+
+  const url = new URLSearchParams(location.search).get('lang');
+  if (url && I18N[url]) return url;
 
   // 1. Timezone mapping
   try {
@@ -1145,6 +1145,11 @@ function t(key) {
   return (I18N[code] && I18N[code][key]) ?? (I18N['en'][key] ?? key);
 }
 
+function changeLang(code) {
+  setLang(code);
+  if (typeof applyI18n === 'function') applyI18n();
+}
+
 // Background IP Geolocation auto-detection
 async function autoDetectGeoIpLang(onDetect) {
   if (localStorage.getItem('sendlyy_lang')) return;
@@ -1173,5 +1178,6 @@ async function autoDetectGeoIpLang(onDetect) {
 window.I18N               = I18N;
 window.detectLang        = detectLang;
 window.setLang           = setLang;
+window.changeLang        = changeLang;
 window.t                 = t;
 window.autoDetectGeoIpLang = autoDetectGeoIpLang;
