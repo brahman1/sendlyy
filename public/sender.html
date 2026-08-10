@@ -334,7 +334,7 @@
 
   <script src="/i18n.js"></script>
   <script>
-  const CHUNK = 64 * 1024;
+  const CHUNK = 64 * 1024; // 64 KB per WebRTC chunk
 
   // ── DOM ───────────────────────────────────────────────────────────────────────
   const sDot         = document.getElementById('s-dot');
@@ -370,6 +370,7 @@
   let selectedFiles = []; // Array of File objects
   let rtcReady = false;
   let pingInterval = null;
+  let activeObjectURLs = [];
 
   // ── i18n ──────────────────────────────────────────────────────────────────────
   function applyI18n() {
@@ -487,6 +488,8 @@
 
     dc = pc.createDataChannel('file-transfer');
     dc.binaryType = 'arraybuffer';
+    dc.bufferedAmountLowThreshold = 256 * 1024; // 256 KB event threshold for backpressure
+
     dc.onopen  = () => { rtcReady = true;  setStatus('ok', t('senderConnected')); };
     dc.onclose = () => { rtcReady = false; if (!ws || ws.readyState !== WebSocket.OPEN) setStatus('err', t('senderDisconnected')); };
 
@@ -533,6 +536,10 @@
   }
 
   function updateBatchUI() {
+    // Revoke old object URLs to avoid memory leaks with large batches
+    activeObjectURLs.forEach(url => URL.revokeObjectURL(url));
+    activeObjectURLs = [];
+
     if (!selectedFiles.length) {
       pickArea.style.display = 'flex';
       previewCard.classList.remove('visible');
@@ -557,9 +564,14 @@
       item.className = 'file-item';
       
       const isImg = file.type.startsWith('image/');
-      let thumbHtml = isImg 
-        ? `<img class="file-item-thumb" src="${URL.createObjectURL(file)}" alt="" />`
-        : `<div class="file-item-thumb">${emoji(file.type)}</div>`;
+      let thumbHtml = '';
+      if (isImg) {
+        const url = URL.createObjectURL(file);
+        activeObjectURLs.push(url);
+        thumbHtml = `<img class="file-item-thumb" src="${url}" alt="" />`;
+      } else {
+        thumbHtml = `<div class="file-item-thumb">${emoji(file.type)}</div>`;
+      }
 
       item.innerHTML = `
         ${thumbHtml}
@@ -645,7 +657,20 @@
     }, 500);
   }
 
-  // ── Batch Send via WebRTC DataChannel ───────────────────────────────────────
+  // ── Event-Driven Backpressure Flow Control Helper ─────────────────────────────
+  function waitForBufferDrain(dataChannel) {
+    if (dataChannel.bufferedAmount <= 512 * 1024) return Promise.resolve();
+    return new Promise(resolve => {
+      const handler = () => {
+        dataChannel.removeEventListener('bufferedamountlow', handler);
+        resolve();
+      };
+      dataChannel.addEventListener('bufferedamountlow', handler);
+      setTimeout(handler, 150); // Fallback timer
+    });
+  }
+
+  // ── Batch Send via WebRTC DataChannel (Event-Driven Backpressure) ─────────────
   async function sendBatchFiles() {
     sendOvl.classList.add('active');
     swipeZone.classList.remove('active');
@@ -664,30 +689,22 @@
       const buffer = await file.arrayBuffer();
       let offset = 0;
 
-      await new Promise((resolve) => {
-        async function sendChunk() {
-          if (offset >= buffer.byteLength) {
-            const overallPct = Math.round(((i + 1) / totalFiles) * 100);
-            sendFill.style.width = overallPct + '%';
-            resolve();
-            return;
-          }
-          
-          dc.send(buffer.slice(offset, offset + CHUNK));
-          offset += CHUNK;
-
-          const filePct = offset / buffer.byteLength;
-          const overallPct = Math.min(100, Math.round(((i + filePct) / totalFiles) * 100));
-          sendFill.style.width = overallPct + '%';
-
-          if (dc.bufferedAmount > 2 * 1024 * 1024) {
-            setTimeout(sendChunk, 25);
-          } else {
-            setTimeout(sendChunk, 0);
-          }
+      while (offset < buffer.byteLength) {
+        if (dc.bufferedAmount > 512 * 1024) {
+          await waitForBufferDrain(dc);
         }
-        sendChunk();
-      });
+
+        const chunkSize = Math.min(CHUNK, buffer.byteLength - offset);
+        dc.send(buffer.slice(offset, offset + chunkSize));
+        offset += chunkSize;
+
+        const filePct = offset / buffer.byteLength;
+        const overallPct = Math.min(100, Math.round(((i + filePct) / totalFiles) * 100));
+        sendFill.style.width = overallPct + '%';
+      }
+
+      // Small 40ms pause between files for receiver DOM & RAM breathing room
+      await new Promise(r => setTimeout(r, 40));
     }
 
     sendFill.style.width = '100%';
@@ -696,7 +713,7 @@
       sendOvl.classList.remove('active');
       successTitle.textContent = `${totalFiles} ${t('senderBatchSuccess')}`;
       successOvl.classList.add('active');
-    }, 400);
+    }, 300);
   }
 
   // ── Again / Reset Batch ───────────────────────────────────────────────────────
