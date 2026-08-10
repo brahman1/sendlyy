@@ -116,7 +116,7 @@
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
       display: flex; align-items: center; justify-content: space-between;
       padding: 16px 40px;
-      background: rgba(8,8,16,.85);
+      background: rgba(8,8,16,.92);
       backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
     }
@@ -129,14 +129,6 @@
     .nav-logo .dot { color: var(--accent); }
 
     .nav-right { display: flex; align-items: center; gap: 16px; }
-
-    #lang-select {
-      background: var(--surface2); border: 1px solid var(--border);
-      color: var(--text); font-family: inherit; font-size: .82rem;
-      padding: 7px 12px; border-radius: 9px; cursor: pointer;
-      outline: none; transition: border-color .2s;
-    }
-    #lang-select:focus { border-color: var(--accent); }
 
     .nav-cta {
       padding: 9px 20px; border-radius: 10px;
@@ -398,10 +390,11 @@
 
     /* ── Footer ─────────────────────────────────────────────────────────── */
     footer {
+      position: relative; z-index: 10;
       border-top: 1px solid var(--border);
       padding: 28px 0;
       font-size: .84rem; color: var(--muted);
-      background: #06060c;
+      background: #06060c; overflow: hidden;
     }
     .footer-inner {
       display: flex; align-items: center; justify-content: space-between;
@@ -412,7 +405,7 @@
     }
     .footer-links a {
       color: var(--muted); text-decoration: none; font-weight: 500;
-      transition: color .2s; outline: none; border: none;
+      transition: color .2s; outline: none; border: none; background: transparent;
     }
     .footer-links a:hover { color: var(--text); }
 
@@ -447,17 +440,6 @@
       📡 Send<span class="dot">lyy</span>
     </a>
     <div class="nav-right">
-      <select id="lang-select" aria-label="Choisir la langue" onchange="changeLang(this.value)">
-        <option value="fr">🇫🇷 Français</option>
-        <option value="en">🇬🇧 English</option>
-        <option value="es">🇪🇸 Español</option>
-        <option value="de">🇩🇪 Deutsch</option>
-        <option value="pt">🇧🇷 Português</option>
-        <option value="it">🇮🇹 Italiano</option>
-        <option value="zh">🇨🇳 中文</option>
-        <option value="ja">🇯🇵 日本語</option>
-        <option value="ar">🇸🇦 العربية</option>
-      </select>
       <a href="/app" class="nav-cta" id="nav-cta-btn" data-i18n="ctaBtn">Lancer Sendlyy →</a>
     </div>
   </nav>
@@ -738,7 +720,6 @@
   function applyI18n() {
     const lang = detectLang();
     setLang(lang);
-    document.getElementById('lang-select').value = lang;
 
     const origin = location.origin;
     let canonical = document.querySelector('link[rel="canonical"]');
@@ -787,11 +768,6 @@
       };
       document.getElementById('ld-faq').textContent = JSON.stringify(schema);
     } catch {}
-  }
-
-  function changeLang(code) {
-    setLang(code);
-    applyI18n();
   }
 
   function renderFAQ() {
