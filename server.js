@@ -13,10 +13,13 @@ app.set('trust proxy', 1);
 const PORT   = process.env.PORT   || 3000;
 
 function getCanonicalHost(req) {
-  if (process.env.DOMAIN) return process.env.DOMAIN.replace(/\/+$/, '');
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
-  const host  = req.headers['x-forwarded-host']  || req.get('host') || 'localhost:3000';
-  return `${proto}://${host}`;
+  const host  = req.headers['x-forwarded-host']  || req.get('host');
+  if (host && !host.includes('localhost')) {
+    return `${proto}://${host}`;
+  }
+  if (process.env.DOMAIN) return process.env.DOMAIN.replace(/\/+$/, '');
+  return `http://localhost:${PORT}`;
 }
 
 // ── Room management ────────────────────────────────────────────────────────────
