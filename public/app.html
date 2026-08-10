@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DropLocal — Recevoir des fichiers</title>
+  <title>Sendlyy — Recevoir des fichiers</title>
   <meta name="description" content="Scannez le QR code avec votre téléphone pour transférer des fichiers instantanément." />
   <meta name="robots" content="noindex" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='28'>📡</text></svg>" />
@@ -233,8 +233,8 @@
   <div id="incoming-flash" aria-hidden="true"></div>
 
   <header>
-    <a href="/" class="logo" aria-label="DropLocal — Accueil">
-      📡 Drop<span class="logo-dot">Local</span>
+    <a href="/" class="logo" aria-label="Sendlyy — Accueil">
+      📡 Send<span class="logo-dot">lyy</span>
     </a>
     <div class="header-right">
       <select id="lang-sel" aria-label="Langue" onchange="changeLang(this.value)">
@@ -342,7 +342,7 @@
     }
     document.querySelectorAll('.download-btn-text').forEach(el => el.textContent = t('appDownload'));
     if (currentStatusKey) setStatusText(t(currentStatusKey));
-    document.title = 'DropLocal — ' + t('appTitle');
+    document.title = 'Sendlyy — ' + t('appTitle');
   }
   function changeLang(code) { setLang(code); applyI18n(); }
 
@@ -364,6 +364,7 @@
   // ── Init ──────────────────────────────────────────────────────────────────────
   async function init() {
     applyI18n();
+    autoDetectGeoIpLang(applyI18n);
 
     // Create a room
     const res  = await fetch('/api/room/new');

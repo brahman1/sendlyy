@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>DropLocal — Envoyer un fichier</title>
+  <title>Sendlyy — Envoyer un fichier</title>
   <meta name="description" content="Glissez vers le haut pour envoyer vos fichiers vers l'ordinateur." />
   <meta name="robots" content="noindex" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='28'>📡</text></svg>" />
@@ -337,7 +337,7 @@
     errorMsg.textContent    = t('roomExpired');
     const errNote = document.getElementById('error-note');
     if (errNote) errNote.textContent = t('roomExpiredNote');
-    document.title = 'DropLocal — ' + t('senderPick');
+    document.title = 'Sendlyy — ' + t('senderPick');
   }
 
   // ── State ─────────────────────────────────────────────────────────────────────
@@ -356,6 +356,7 @@
   // ── Init ──────────────────────────────────────────────────────────────────────
   (function init() {
     applyI18n();
+    autoDetectGeoIpLang(applyI18n);
 
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}`);

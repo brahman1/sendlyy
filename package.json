@@ -1,7 +1,7 @@
 {
-  "name": "droplocal",
+  "name": "sendlyy",
   "version": "1.0.0",
-  "description": "DropLocal — Transfert instantané de fichiers téléphone → PC, sans cloud",
+  "description": "Sendlyy — Transfert instantané de fichiers téléphone → PC, sans cloud",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

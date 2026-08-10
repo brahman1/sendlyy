@@ -165,7 +165,7 @@ wss.on('connection', (ws) => {
 // ── Start ─────────────────────────────────────────────────────────────────────
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n┌──────────────────────────────────────────────┐');
-  console.log('│   📡  DropLocal — Serveur démarré !           │');
+  console.log('│   📡  Sendlyy — Serveur démarré !             │');
   console.log('├──────────────────────────────────────────────┤');
   console.log(`│  🌐  URL  : ${DOMAIN.padEnd(33)}│`);
   console.log(`│  🔌  Port : ${String(PORT).padEnd(33)}│`);
