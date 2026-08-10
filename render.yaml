@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: droplocal
+    env: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PORT est injecté automatiquement par Render — ne pas le forcer ici
+      # DOMAIN : remplacez par votre URL Render ou votre domaine custom
+      # Exemple : https://droplocal.onrender.com
+      - key: DOMAIN
+        value: https://droplocal.onrender.com
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
