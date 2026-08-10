@@ -208,10 +208,11 @@ wss.on('connection', (ws) => {
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 server.listen(PORT, '0.0.0.0', () => {
+  const displayUrl = process.env.DOMAIN || `http://localhost:${PORT}`;
   console.log('\n┌──────────────────────────────────────────────┐');
   console.log('│   📡  Sendlyy — Serveur démarré !             │');
   console.log('├──────────────────────────────────────────────┤');
-  console.log(`│  🌐  URL  : ${DOMAIN.padEnd(33)}│`);
+  console.log(`│  🌐  URL  : ${displayUrl.padEnd(33)}│`);
   console.log(`│  🔌  Port : ${String(PORT).padEnd(33)}│`);
   console.log('└──────────────────────────────────────────────┘\n');
 });
