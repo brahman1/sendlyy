@@ -523,12 +523,19 @@
   }
 
   // ── Cards ─────────────────────────────────────────────────────────────────────
+  function isImage(meta) {
+    if (!meta) return false;
+    const mime = (meta.mime || meta.fileType || meta.type || '').toLowerCase();
+    const name = (meta.name || '').toLowerCase();
+    return mime.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|avif|svg|bmp)$/i.test(name);
+  }
+
   function createInProgressCard(meta) {
     emptyState.style.display = 'none';
     const card = document.createElement('div');
     card.className = 'file-card';
     card.innerHTML = `
-      <div class="file-icon">${emoji(meta.type)}</div>
+      <div class="file-icon">${emoji(meta)}</div>
       <div class="meta">
         <div class="name" title="${meta.name}">${meta.name}</div>
         <div class="size">⏳ ${fmt(meta.size)}</div>
@@ -541,10 +548,10 @@
 
   function finalizeCard(card, blob, meta) {
     const url   = URL.createObjectURL(blob);
-    const isImg = meta.type.startsWith('image/');
+    const isImg = isImage(meta);
     card.innerHTML = `
       ${isImg ? `<img class="preview" src="${url}" alt="${meta.name}" loading="lazy" />`
-               : `<div class="file-icon">${emoji(meta.type)}</div>`}
+               : `<div class="file-icon">${emoji(meta)}</div>`}
       <div class="meta">
         <div class="name" title="${meta.name}">${meta.name}</div>
         <div class="size">${fmt(meta.size)}</div>
@@ -567,12 +574,14 @@
     if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
     return (b/1073741824).toFixed(1) + ' GB';
   }
-  function emoji(type) {
-    if (type.startsWith('image/')) return '🖼️';
-    if (type.startsWith('video/')) return '🎬';
-    if (type.startsWith('audio/')) return '🎵';
-    if (type.includes('pdf'))      return '📄';
-    if (type.includes('zip'))      return '📦';
+  function emoji(meta) {
+    const mime = (typeof meta === 'string' ? meta : (meta?.mime || meta?.fileType || meta?.type || '')).toLowerCase();
+    const name = (typeof meta === 'object' ? (meta?.name || '') : '').toLowerCase();
+    if (mime.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|avif|svg|bmp)$/i.test(name)) return '🖼️';
+    if (mime.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(name)) return '🎬';
+    if (mime.startsWith('audio/') || /\.(mp3|wav|ogg|flac|m4a)$/i.test(name)) return '🎵';
+    if (mime.includes('pdf')      || /\.pdf$/i.test(name)) return '📄';
+    if (mime.includes('zip')      || /\.(zip|rar|7z|tar|gz)$/i.test(name)) return '📦';
     return '📁';
   }
 

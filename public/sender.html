@@ -762,7 +762,7 @@
 
       // 1. Send FILE-START header over DataChannel
       try {
-        dc.send(JSON.stringify({ type: 'file-start', id: batchCurrentIndex, name: file.name, size: file.size, mime: file.type }));
+        dc.send(JSON.stringify({ type: 'file-start', id: batchCurrentIndex, name: file.name, size: file.size, mime: file.type, fileType: file.type }));
       } catch (e) {
         console.error('[send] DataChannel file-start failed:', e);
         break;
