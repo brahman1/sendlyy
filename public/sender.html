@@ -198,7 +198,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    #send-label { font-size: .88rem; color: var(--text); font-weight: 500; max-width: 280px; }
+    #send-label { font-size: .88rem; color: var(--text); font-weight: 500; max-width: 280px; line-height: 1.5; }
     #send-progress-bar { width: 220px; height: 5px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
     #send-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .1s; }
 
@@ -334,7 +334,8 @@
 
   <script src="/i18n.js"></script>
   <script>
-  const CHUNK = 64 * 1024; // 64 KB per WebRTC chunk
+  // 32 KB per chunk for maximum compatibility with older/low-spec mobile CPUs & RAM
+  const CHUNK = 32 * 1024;
 
   // ── DOM ───────────────────────────────────────────────────────────────────────
   const sDot         = document.getElementById('s-dot');
@@ -371,6 +372,12 @@
   let rtcReady = false;
   let pingInterval = null;
   let activeObjectURLs = [];
+  let wakeLock = null;
+
+  // Multitasking Batch Progress State
+  let isBatchSending = false;
+  let batchCurrentIndex = 0;
+  let sentCount = 0;
 
   // ── i18n ──────────────────────────────────────────────────────────────────────
   function applyI18n() {
@@ -399,6 +406,18 @@
 
   // Get roomId from URL /s/:roomId
   const roomId = location.pathname.replace(/\/+$/, '').split('/').pop();
+
+  // ── Screen Wake Lock (Keeps mobile screen alive during transfer) ───────────────
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch {}
+  }
+  function releaseWakeLock() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch {}
+  }
 
   // ── Init WebSocket with Auto-Reconnect & Ping Heartbeat ─────────────────────────
   function initWebSocket() {
@@ -431,6 +450,7 @@
         } else {
           rtcReady = true;
           setStatus('ok', t('senderConnected'));
+          if (isBatchSending) resumeBatchFiles();
         }
       }
       if (msg.type === 'answer') {
@@ -461,13 +481,14 @@
     };
   }
 
-  // Handle returning from mobile photo gallery / tab focus
+  // Handle returning from mobile photo gallery or another app (Instagram, WhatsApp)
   function handleVisibilityOrFocus() {
     if (!document.hidden) {
       initWebSocket();
       if (dc && dc.readyState === 'open') {
         rtcReady = true;
         setStatus('ok', t('senderConnected'));
+        if (isBatchSending) resumeBatchFiles();
       }
     }
   }
@@ -489,8 +510,18 @@
     dc = pc.createDataChannel('file-transfer');
     dc.binaryType = 'arraybuffer';
 
-    dc.onopen  = () => { rtcReady = true;  setStatus('ok', t('senderConnected')); };
-    dc.onclose = () => { rtcReady = false; if (!ws || ws.readyState !== WebSocket.OPEN) setStatus('err', t('senderDisconnected')); };
+    dc.onopen  = () => {
+      rtcReady = true;
+      setStatus('ok', t('senderConnected'));
+      if (isBatchSending) resumeBatchFiles();
+    };
+    dc.onclose = () => {
+      rtcReady = false;
+      if (!ws || ws.readyState !== WebSocket.OPEN) setStatus('err', t('senderDisconnected'));
+      if (isBatchSending) {
+        sendLabel.textContent = `⏸️ Pause (changement d'app)\nReprise automatique dès le retour…`;
+      }
+    };
 
     pc.onicecandidate = ({ candidate }) => {
       if (candidate && ws && ws.readyState === WebSocket.OPEN) {
@@ -535,7 +566,6 @@
   }
 
   function updateBatchUI() {
-    // Revoke old object URLs to avoid memory leaks with large batches
     activeObjectURLs.forEach(url => URL.revokeObjectURL(url));
     activeObjectURLs = [];
 
@@ -652,31 +682,50 @@
 
     setTimeout(() => {
       flyCard.style.display = 'none';
-      sendBatchFiles();
+      startBatchTransfer();
     }, 500);
   }
 
-  // ── Ultra-Fast & Non-Blocking Batch Send via WebRTC ───────────────────────────
+  // ── Stateful Multitasking & Low-RAM Batch Send Engine ──────────────────────────
+  function startBatchTransfer() {
+    isBatchSending = true;
+    batchCurrentIndex = 0;
+    sentCount = 0;
+    requestWakeLock();
+    sendBatchFiles();
+  }
+
+  function resumeBatchFiles() {
+    if (!isBatchSending) return;
+    console.log('[send] Resuming batch from index', batchCurrentIndex);
+    sendBatchFiles();
+  }
+
   async function sendBatchFiles() {
+    if (!dc || dc.readyState !== 'open') return;
+
     sendOvl.classList.add('active');
     swipeZone.classList.remove('active');
 
     const totalFiles = selectedFiles.length;
-    let sentCount = 0;
 
-    for (let i = 0; i < totalFiles; i++) {
-      const file = selectedFiles[i];
+    while (batchCurrentIndex < totalFiles && isBatchSending) {
+      if (!dc || dc.readyState !== 'open') break;
+
+      const file = selectedFiles[batchCurrentIndex];
       sendLabel.textContent = t('senderSendingBatch')
-        .replace('{current}', i + 1)
+        .replace('{current}', batchCurrentIndex + 1)
         .replace('{total}', totalFiles)
         .replace('{name}', file.name);
 
-      let buffer;
+      let buffer = null;
+      let uint8 = null;
       try {
-        // Read file from disk BEFORE sending header over DataChannel
         buffer = await file.arrayBuffer();
+        uint8 = new Uint8Array(buffer);
       } catch (err) {
         console.warn('[send] Could not read file:', file.name, err);
+        batchCurrentIndex++;
         continue;
       }
 
@@ -688,13 +737,18 @@
         break;
       }
 
-      // Send binary chunks with fast zero-copy & non-blocking backpressure
+      // Send binary chunks with low-RAM 32KB chunking & responsive backpressure
       let offset = 0;
-      const uint8 = new Uint8Array(buffer);
+      let sendSuccess = true;
 
       while (offset < uint8.byteLength) {
-        // Fast backpressure: wait 10ms if WebRTC buffer exceeds 1MB
-        if (dc.bufferedAmount > 1024 * 1024) {
+        if (!dc || dc.readyState !== 'open') {
+          sendSuccess = false;
+          break;
+        }
+
+        // Fast backpressure: wait 10ms if WebRTC buffer exceeds 768KB
+        if (dc.bufferedAmount > 768 * 1024) {
           await new Promise(resolve => setTimeout(resolve, 10));
           continue;
         }
@@ -705,36 +759,53 @@
           dc.send(chunk);
         } catch (e) {
           console.error('[send] DataChannel send chunk failed:', e);
+          sendSuccess = false;
           break;
         }
         offset = end;
 
         const filePct = offset / uint8.byteLength;
-        const overallPct = Math.min(100, Math.round(((i + filePct) / totalFiles) * 100));
+        const overallPct = Math.min(100, Math.round(((batchCurrentIndex + filePct) / totalFiles) * 100));
         sendFill.style.width = overallPct + '%';
 
-        // Yield to Android main thread every 1MB
-        if (offset % (16 * CHUNK) === 0) {
+        // Yield to older mobile CPU main thread every 256KB
+        if (offset % (8 * CHUNK) === 0) {
           await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
 
+      // Free ArrayBuffer reference to trigger immediate V8 garbage collection on low-RAM phones
+      buffer = null;
+      uint8 = null;
+
+      if (!sendSuccess) break;
+
       sentCount++;
+      batchCurrentIndex++;
+
       // 30ms breathing room between consecutive files
       await new Promise(r => setTimeout(r, 30));
     }
 
-    sendFill.style.width = '100%';
-    sendLabel.textContent = t('senderDone');
-    setTimeout(() => {
-      sendOvl.classList.remove('active');
-      successTitle.textContent = `${sentCount} ${t('senderBatchSuccess')}`;
-      successOvl.classList.add('active');
-    }, 300);
+    if (batchCurrentIndex >= totalFiles) {
+      isBatchSending = false;
+      releaseWakeLock();
+      sendFill.style.width = '100%';
+      sendLabel.textContent = t('senderDone');
+      setTimeout(() => {
+        sendOvl.classList.remove('active');
+        successTitle.textContent = `${sentCount} ${t('senderBatchSuccess')}`;
+        successOvl.classList.add('active');
+      }, 300);
+    }
   }
 
   // ── Again / Reset Batch ───────────────────────────────────────────────────────
   againBtn.addEventListener('click', () => {
+    isBatchSending = false;
+    batchCurrentIndex = 0;
+    sentCount = 0;
+    releaseWakeLock();
     successOvl.classList.remove('active');
     previewCard.style.visibility = '';
     swipeHint.style.opacity = '';
