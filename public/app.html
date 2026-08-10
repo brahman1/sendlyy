@@ -62,9 +62,11 @@
 
     #lang-sel {
       background: var(--surface2); border: 1px solid var(--border);
-      color: var(--text); font-family: inherit; font-size: .72rem;
-      padding: 5px 8px; border-radius: 7px; cursor: pointer; outline: none;
+      color: var(--text); font-family: inherit; font-size: .78rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; outline: none;
+      transition: border-color .2s;
     }
+    #lang-sel:hover, #lang-sel:focus { border-color: var(--accent); }
 
     #status-pill {
       display: flex; align-items: center; gap: 8px;
@@ -238,15 +240,15 @@
     </a>
     <div class="header-right">
       <select id="lang-sel" aria-label="Langue" onchange="changeLang(this.value)">
-        <option value="fr">🇫🇷 FR</option>
-        <option value="en">🇬🇧 EN</option>
-        <option value="es">🇪🇸 ES</option>
-        <option value="de">🇩🇪 DE</option>
-        <option value="pt">🇧🇷 PT</option>
-        <option value="it">🇮🇹 IT</option>
-        <option value="zh">🇨🇳 ZH</option>
-        <option value="ja">🇯🇵 JA</option>
-        <option value="ar">🇸🇦 AR</option>
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+        <option value="pt">Português</option>
+        <option value="it">Italiano</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ar">العربية</option>
       </select>
       <div id="status-pill" role="status" aria-live="polite">
         <div class="dot waiting" id="dot"></div>
