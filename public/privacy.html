@@ -35,6 +35,13 @@
     }
     .logo span { color: var(--accent); }
     .nav-right { display: flex; align-items: center; gap: 16px; }
+    #lang-select {
+      background: #181828; border: 1px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: .78rem; font-weight: 500;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; outline: none;
+      transition: border-color .2s;
+    }
+    #lang-select:hover, #lang-select:focus { border-color: var(--accent); }
     .back-btn {
       display: inline-flex; align-items: center; gap: 6px;
       font-size: .8rem; color: var(--muted); text-decoration: none;
@@ -76,6 +83,17 @@
   <nav>
     <a href="/" class="logo">📡 Send<span>lyy</span></a>
     <div class="nav-right">
+      <select id="lang-select" aria-label="Language" onchange="changeLang(this.value)">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+        <option value="pt">Português</option>
+        <option value="it">Italiano</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ar">العربية</option>
+      </select>
       <a href="/" class="back-btn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"/>
@@ -123,6 +141,8 @@
     function applyI18n() {
       const lang = detectLang();
       setLang(lang);
+      const langSel = document.getElementById('lang-select');
+      if (langSel) langSel.value = lang;
 
       const origin = location.origin;
       let canonical = document.querySelector('link[rel="canonical"]');

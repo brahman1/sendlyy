@@ -128,7 +128,13 @@
     }
     .nav-logo .dot { color: var(--accent); }
 
-    .nav-right { display: flex; align-items: center; gap: 16px; }
+    #lang-select {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: .82rem; font-weight: 500;
+      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      outline: none; transition: border-color .2s, background .2s;
+    }
+    #lang-select:hover, #lang-select:focus { border-color: var(--accent); background: rgba(108,99,255,0.12); }
 
     .nav-cta {
       padding: 9px 20px; border-radius: 10px;
@@ -440,6 +446,17 @@
       📡 Send<span class="dot">lyy</span>
     </a>
     <div class="nav-right">
+      <select id="lang-select" aria-label="Choisir la langue" onchange="changeLang(this.value)">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+        <option value="pt">Português</option>
+        <option value="it">Italiano</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ar">العربية</option>
+      </select>
       <a href="/app" class="nav-cta" id="nav-cta-btn" data-i18n="ctaBtn">Lancer Sendlyy →</a>
     </div>
   </nav>
@@ -720,6 +737,8 @@
   function applyI18n() {
     const lang = detectLang();
     setLang(lang);
+    const langSel = document.getElementById('lang-select');
+    if (langSel) langSel.value = lang;
 
     const origin = location.origin;
     let canonical = document.querySelector('link[rel="canonical"]');
