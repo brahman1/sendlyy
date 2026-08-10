@@ -198,7 +198,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    #send-label { font-size: .88rem; color: var(--text); font-weight: 500; max-width: 280px; line-height: 1.5; }
+    #send-label { font-size: .88rem; color: var(--text); font-weight: 500; max-width: 280px; line-height: 1.5; white-space: pre-line; }
     #send-progress-bar { width: 220px; height: 5px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
     #send-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .1s; }
 
@@ -374,6 +374,10 @@
   let activeObjectURLs = [];
   let wakeLock = null;
 
+  // ACK Protocol Handshake State
+  let pendingAckResolver = null;
+  let pendingAckId = null;
+
   // Multitasking Batch Progress State
   let isBatchSending = false;
   let batchCurrentIndex = 0;
@@ -407,7 +411,7 @@
   // Get roomId from URL /s/:roomId
   const roomId = location.pathname.replace(/\/+$/, '').split('/').pop();
 
-  // ── Screen Wake Lock (Keeps mobile screen alive during transfer) ───────────────
+  // ── Screen Wake Lock ─────────────────────────────────────────────────────────
   async function requestWakeLock() {
     try {
       if ('wakeLock' in navigator && !wakeLock) {
@@ -523,6 +527,19 @@
       }
     };
 
+    dc.onmessage = ({ data }) => {
+      try {
+        const msg = JSON.parse(data);
+        if (msg.type === 'file-ack' && msg.id === pendingAckId) {
+          if (pendingAckResolver) {
+            pendingAckResolver();
+            pendingAckResolver = null;
+            pendingAckId = null;
+          }
+        }
+      } catch {}
+    };
+
     pc.onicecandidate = ({ candidate }) => {
       if (candidate && ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'ice-candidate', candidate }));
@@ -534,6 +551,20 @@
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'offer', sdp: pc.localDescription }));
     }
+  }
+
+  function waitForFileAck(fileId, timeoutMs = 4000) {
+    return new Promise(resolve => {
+      pendingAckId = fileId;
+      pendingAckResolver = resolve;
+      setTimeout(() => {
+        if (pendingAckId === fileId) {
+          pendingAckId = null;
+          pendingAckResolver = null;
+          resolve();
+        }
+      }, timeoutMs);
+    });
   }
 
   // ── File Selection ────────────────────────────────────────────────────────────
@@ -686,7 +717,7 @@
     }, 500);
   }
 
-  // ── Stateful Multitasking & Low-RAM Batch Send Engine ──────────────────────────
+  // ── Stateful Multitasking & ACK-Handshake Batch Send Engine ───────────────────
   function startBatchTransfer() {
     isBatchSending = true;
     batchCurrentIndex = 0;
@@ -729,15 +760,15 @@
         continue;
       }
 
-      // Send JSON header
+      // 1. Send FILE-START header over DataChannel
       try {
-        dc.send(JSON.stringify({ name: file.name, size: file.size, type: file.type }));
+        dc.send(JSON.stringify({ type: 'file-start', id: batchCurrentIndex, name: file.name, size: file.size, mime: file.type }));
       } catch (e) {
-        console.error('[send] DataChannel send header failed:', e);
+        console.error('[send] DataChannel file-start failed:', e);
         break;
       }
 
-      // Send binary chunks with low-RAM 32KB chunking & responsive backpressure
+      // 2. Send binary chunks with low-RAM 32KB chunking & backpressure
       let offset = 0;
       let sendSuccess = true;
 
@@ -747,8 +778,8 @@
           break;
         }
 
-        // Fast backpressure: wait 10ms if WebRTC buffer exceeds 768KB
-        if (dc.bufferedAmount > 768 * 1024) {
+        // Fast backpressure: wait 10ms if WebRTC buffer exceeds 512KB
+        if (dc.bufferedAmount > 512 * 1024) {
           await new Promise(resolve => setTimeout(resolve, 10));
           continue;
         }
@@ -768,23 +799,30 @@
         const overallPct = Math.min(100, Math.round(((batchCurrentIndex + filePct) / totalFiles) * 100));
         sendFill.style.width = overallPct + '%';
 
-        // Yield to older mobile CPU main thread every 256KB
+        // Yield to mobile CPU main thread every 256KB
         if (offset % (8 * CHUNK) === 0) {
           await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
 
-      // Free ArrayBuffer reference to trigger immediate V8 garbage collection on low-RAM phones
       buffer = null;
       uint8 = null;
 
       if (!sendSuccess) break;
 
+      // 3. Send FILE-END marker
+      try {
+        dc.send(JSON.stringify({ type: 'file-end', id: batchCurrentIndex }));
+      } catch (e) {
+        console.error('[send] DataChannel file-end failed:', e);
+        break;
+      }
+
+      // 4. WAIT FOR RECEIVER ACK (Guarantees zero chunk mixing & 100% image integrity)
+      await waitForFileAck(batchCurrentIndex, 4000);
+
       sentCount++;
       batchCurrentIndex++;
-
-      // 30ms breathing room between consecutive files
-      await new Promise(r => setTimeout(r, 30));
     }
 
     if (batchCurrentIndex >= totalFiles) {

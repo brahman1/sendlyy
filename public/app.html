@@ -443,33 +443,80 @@
 
   // ── DataChannel ───────────────────────────────────────────────────────────────
   let dataChannelOpen = false;
+  let currentFile = null;
+  let currentChunks = [];
+  let currentReceivedSize = 0;
+
   function setupDataChannel(channel) {
     channel.binaryType = 'arraybuffer';
-    channel.onopen  = () => { dataChannelOpen = true; setStatus('linked', t('appLinked')); };
-    channel.onclose = () => { dataChannelOpen = false; setStatus('waiting', t('appWaiting')); };
+    channel.onopen  = () => {
+      dataChannelOpen = true;
+      setStatus('linked', t('appLinked'));
+      currentFile = null; currentChunks = []; currentReceivedSize = 0;
+    };
+    channel.onclose = () => {
+      dataChannelOpen = false;
+      setStatus('waiting', t('appWaiting'));
+      currentFile = null; currentChunks = []; currentReceivedSize = 0;
+    };
+
     channel.onmessage = ({ data }) => {
       if (typeof data === 'string') {
-        incomingMeta   = JSON.parse(data);
-        receiveBuffer  = []; receiveSize = 0;
-        inProgressCard = createInProgressCard(incomingMeta);
-        setStatus('receiving', `${t('appReceiving')} : ${incomingMeta.name}`);
-        flash.classList.add('active');
-        setTimeout(() => flash.classList.remove('active'), 400);
-      } else {
-        receiveBuffer.push(data);
-        receiveSize += data.byteLength;
-        const pct = Math.min(100, Math.round(receiveSize / incomingMeta.size * 100));
-        inProgressCard?.querySelector('.progress-bar')?.style.setProperty('width', pct + '%');
+        try {
+          const msg = JSON.parse(data);
 
-        if (receiveSize >= incomingMeta.size) {
-          const blob = new Blob(receiveBuffer, { type: incomingMeta.type });
-          finalizeCard(inProgressCard, blob, incomingMeta);
-          receiveBuffer = []; receiveSize = 0;
-          inProgressCard = null;
-          fileCount++;
-          fileCountEl.textContent = fileCount;
-          setStatus('linked', t('appLinked'));
-          showToast(t('appReceived'));
+          if (msg.type === 'file-start') {
+            currentFile = msg;
+            currentChunks = [];
+            currentReceivedSize = 0;
+            inProgressCard = createInProgressCard(currentFile);
+            setStatus('receiving', `${t('appReceiving')} : ${currentFile.name}`);
+            flash.classList.add('active');
+            setTimeout(() => flash.classList.remove('active'), 400);
+          } else if (msg.type === 'file-end') {
+            if (currentFile && currentFile.id === msg.id) {
+              const blob = new Blob(currentChunks, { type: currentFile.mime || 'application/octet-stream' });
+              finalizeCard(inProgressCard, blob, currentFile);
+
+              // Immediately send ACK back over DataChannel to trigger next file on sender
+              try {
+                channel.send(JSON.stringify({ type: 'file-ack', id: currentFile.id }));
+              } catch {}
+
+              currentFile = null; currentChunks = []; currentReceivedSize = 0;
+              inProgressCard = null;
+              fileCount++;
+              fileCountEl.textContent = fileCount;
+              setStatus('linked', t('appLinked'));
+              showToast(t('appReceived'));
+            }
+          } else if (msg.name && msg.size) {
+            // Fallback for legacy simple header
+            currentFile = { id: 0, name: msg.name, size: msg.size, mime: msg.type };
+            currentChunks = []; currentReceivedSize = 0;
+            inProgressCard = createInProgressCard(currentFile);
+            setStatus('receiving', `${t('appReceiving')} : ${currentFile.name}`);
+          }
+        } catch {}
+      } else {
+        // Binary ArrayBuffer chunk
+        if (currentFile) {
+          currentChunks.push(data);
+          currentReceivedSize += data.byteLength;
+          const pct = Math.min(100, Math.round(currentReceivedSize / currentFile.size * 100));
+          inProgressCard?.querySelector('.progress-bar')?.style.setProperty('width', pct + '%');
+
+          // Safety check for legacy mode without explicit file-end
+          if (!currentFile.type && currentReceivedSize >= currentFile.size) {
+            const blob = new Blob(currentChunks, { type: currentFile.mime || 'application/octet-stream' });
+            finalizeCard(inProgressCard, blob, currentFile);
+            try { channel.send(JSON.stringify({ type: 'file-ack', id: currentFile.id })); } catch {}
+            currentFile = null; currentChunks = []; currentReceivedSize = 0;
+            inProgressCard = null;
+            fileCount++; fileCountEl.textContent = fileCount;
+            setStatus('linked', t('appLinked'));
+            showToast(t('appReceived'));
+          }
         }
       }
     };
