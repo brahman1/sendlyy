@@ -399,6 +399,7 @@
 
     ws.onmessage = async ({ data }) => {
       const msg = JSON.parse(data);
+      if (msg.type === 'ping') return ws.send(JSON.stringify({ type: 'pong' }));
 
       if (msg.type === 'error' && msg.code === 'room-not-found') {
         setStatus('waiting', t('appWaiting'));
@@ -407,7 +408,7 @@
       if (msg.type === 'sender-connected') {
         setStatus('linked', t('appLinked'));
         showToast(t('appPhoneConnected'));
-        await startWebRTC();
+        if (!dataChannelOpen) await startWebRTC();
       }
       if (msg.type === 'offer') {
         await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
@@ -419,9 +420,11 @@
         try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
       }
       if (msg.type === 'peer-disconnected') {
-        setStatus('waiting', t('appWaiting'));
-        showToast(t('appPhoneDisconnected'));
-        if (pc) { pc.close(); pc = null; }
+        if (!dataChannelOpen) {
+          setStatus('waiting', t('appWaiting'));
+          showToast(t('appPhoneDisconnected'));
+          if (pc) { try { pc.close(); } catch {} pc = null; }
+        }
       }
     };
 
@@ -439,8 +442,11 @@
   }
 
   // ── DataChannel ───────────────────────────────────────────────────────────────
+  let dataChannelOpen = false;
   function setupDataChannel(channel) {
     channel.binaryType = 'arraybuffer';
+    channel.onopen  = () => { dataChannelOpen = true; setStatus('linked', t('appLinked')); };
+    channel.onclose = () => { dataChannelOpen = false; setStatus('waiting', t('appWaiting')); };
     channel.onmessage = ({ data }) => {
       if (typeof data === 'string') {
         incomingMeta   = JSON.parse(data);

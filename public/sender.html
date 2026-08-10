@@ -140,7 +140,7 @@
       border-top: 1px solid var(--border); background: var(--surface);
     }
     .btn-secondary {
-      flex: 1; padding: 7px 10px; border-radius: 9px;
+      flex: 1; padding: 7px 10px; border-radius: 99px;
       background: transparent; border: 1px solid var(--border);
       color: var(--muted); font-family: inherit; font-size: .74rem; font-weight: 500;
       cursor: pointer; -webkit-tap-highlight-color: transparent; text-align: center;
@@ -369,12 +369,13 @@
   let ws, pc, dc;
   let selectedFiles = []; // Array of File objects
   let rtcReady = false;
+  let pingInterval = null;
 
   // ── i18n ──────────────────────────────────────────────────────────────────────
   function applyI18n() {
     const lang = detectLang();
     setLang(lang);
-    sText.textContent       = t('senderWaiting');
+    sText.textContent       = rtcReady ? t('senderConnected') : t('senderWaiting');
     pickBtnLbl.textContent  = t('senderPick');
     pickLabel.textContent   = t('senderPickLabel');
     addMoreBtn.textContent  = t('senderAddMore');
@@ -398,45 +399,85 @@
   // Get roomId from URL /s/:roomId
   const roomId = location.pathname.replace(/\/+$/, '').split('/').pop();
 
-  // ── Init ──────────────────────────────────────────────────────────────────────
-  (function init() {
-    applyI18n();
-    autoDetectGeoIpLang(applyI18n);
+  // ── Init WebSocket with Auto-Reconnect & Ping Heartbeat ─────────────────────────
+  function initWebSocket() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
 
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}`);
 
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: 'register', role: 'sender', roomId }));
+      if (pingInterval) clearInterval(pingInterval);
+      pingInterval = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'ping' }));
+        }
+      }, 10000);
     };
 
     ws.onmessage = async ({ data }) => {
       const msg = JSON.parse(data);
+      if (msg.type === 'pong') return;
+
       if (msg.type === 'error' && msg.code === 'room-not-found') {
         errorOvl.classList.add('active');
         return;
       }
       if (msg.type === 'receiver-ready') {
-        await startWebRTC();
+        if (!dc || dc.readyState !== 'open') {
+          await startWebRTC();
+        } else {
+          rtcReady = true;
+          setStatus('ok', t('senderConnected'));
+        }
       }
       if (msg.type === 'answer') {
-        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        try { await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)); } catch {}
       }
       if (msg.type === 'ice-candidate' && msg.candidate) {
         try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
       }
       if (msg.type === 'peer-disconnected') {
-        setStatus('err', t('senderDisconnected'));
-        rtcReady = false;
+        if (!dc || dc.readyState !== 'open') {
+          setStatus('err', t('senderDisconnected'));
+          rtcReady = false;
+        }
       }
     };
 
-    ws.onerror = () => setStatus('err', t('senderError'));
-    ws.onclose = () => {
-      setStatus('err', t('senderDisconnected'));
-      rtcReady = false;
-      if (!document.hidden) setTimeout(() => init(), 3000);
+    ws.onerror = () => {
+      if (!dc || dc.readyState !== 'open') setStatus('err', t('senderError'));
     };
+
+    ws.onclose = () => {
+      if (pingInterval) clearInterval(pingInterval);
+      if (!dc || dc.readyState !== 'open') {
+        setStatus('err', t('senderDisconnected'));
+        rtcReady = false;
+      }
+      if (!document.hidden) setTimeout(initWebSocket, 2000);
+    };
+  }
+
+  // Handle returning from mobile photo gallery / tab focus
+  function handleVisibilityOrFocus() {
+    if (!document.hidden) {
+      initWebSocket();
+      if (dc && dc.readyState === 'open') {
+        rtcReady = true;
+        setStatus('ok', t('senderConnected'));
+      }
+    }
+  }
+
+  document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+  window.addEventListener('focus', handleVisibilityOrFocus);
+
+  (function init() {
+    applyI18n();
+    autoDetectGeoIpLang(applyI18n);
+    initWebSocket();
   })();
 
   // ── WebRTC ────────────────────────────────────────────────────────────────────
@@ -447,15 +488,19 @@
     dc = pc.createDataChannel('file-transfer');
     dc.binaryType = 'arraybuffer';
     dc.onopen  = () => { rtcReady = true;  setStatus('ok', t('senderConnected')); };
-    dc.onclose = () => { rtcReady = false; setStatus('err', t('senderDisconnected')); };
+    dc.onclose = () => { rtcReady = false; if (!ws || ws.readyState !== WebSocket.OPEN) setStatus('err', t('senderDisconnected')); };
 
     pc.onicecandidate = ({ candidate }) => {
-      if (candidate) ws.send(JSON.stringify({ type: 'ice-candidate', candidate }));
+      if (candidate && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'ice-candidate', candidate }));
+      }
     };
 
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    ws.send(JSON.stringify({ type: 'offer', sdp: pc.localDescription }));
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'offer', sdp: pc.localDescription }));
+    }
   }
 
   // ── File Selection ────────────────────────────────────────────────────────────
@@ -467,7 +512,6 @@
     const newFiles = Array.from(fileInput.files);
     if (!newFiles.length) return;
     
-    // Add new unique files
     newFiles.forEach(nf => {
       if (!selectedFiles.some(f => f.name === nf.name && f.size === nf.size)) {
         selectedFiles.push(nf);
@@ -555,12 +599,10 @@
     if (dy > 80) triggerSendBatch();
   }
 
-  // Touch Events (iOS Safari / Android Chrome)
   swipeZone.addEventListener('touchstart', e => onGestureStart(e.touches[0].clientY), { passive: true });
   swipeZone.addEventListener('touchmove',  e => onGestureMove(e.touches[0].clientY),  { passive: true });
   swipeZone.addEventListener('touchend',   e => onGestureEnd(e.changedTouches[0].clientY), { passive: true });
 
-  // Pointer / Mouse Fallback
   let isPointerDown = false;
   swipeZone.addEventListener('pointerdown', e => { isPointerDown = true; onGestureStart(e.clientY); });
   swipeZone.addEventListener('pointermove', e => { if (isPointerDown) onGestureMove(e.clientY); });
@@ -573,7 +615,7 @@
 
   // ── Fly animation → Batch send ───────────────────────────────────────────────
   function triggerSendBatch() {
-    if (!rtcReady) { alert(t('senderNotReady')); return; }
+    if (!rtcReady && (!dc || dc.readyState !== 'open')) { alert(t('senderNotReady')); return; }
     if (!selectedFiles.length) return;
 
     const rect = previewCard.getBoundingClientRect();
@@ -623,13 +665,14 @@
       let offset = 0;
 
       await new Promise((resolve) => {
-        function sendChunk() {
+        async function sendChunk() {
           if (offset >= buffer.byteLength) {
             const overallPct = Math.round(((i + 1) / totalFiles) * 100);
             sendFill.style.width = overallPct + '%';
             resolve();
             return;
           }
+          
           dc.send(buffer.slice(offset, offset + CHUNK));
           offset += CHUNK;
 
@@ -637,8 +680,11 @@
           const overallPct = Math.min(100, Math.round(((i + filePct) / totalFiles) * 100));
           sendFill.style.width = overallPct + '%';
 
-          if (dc.bufferedAmount > 4 * 1024 * 1024) setTimeout(sendChunk, 50);
-          else setTimeout(sendChunk, 0);
+          if (dc.bufferedAmount > 2 * 1024 * 1024) {
+            setTimeout(sendChunk, 25);
+          } else {
+            setTimeout(sendChunk, 0);
+          }
         }
         sendChunk();
       });

@@ -9,17 +9,15 @@ const server = http.createServer(app);
 const wss    = new WebSocketServer({ server });
 
 const PORT   = process.env.PORT   || 3000;
-// DOMAIN est défini via variable d'environnement (voir .env.example)
-// En prod sur Render : DOMAIN=https://droplocal.onrender.com
 const DOMAIN = process.env.DOMAIN || `http://localhost:${PORT}`;
 
 // ── Room management ────────────────────────────────────────────────────────────
-// Map<roomId, { receiver: WebSocket|null, sender: WebSocket|null, createdAt: Date }>
+// Map<roomId, { receiver: WebSocket|null, sender: WebSocket|null, createdAt: number, disconnectTimer: Timeout|null }>
 const rooms = new Map();
 
 function createRoom() {
   const id = crypto.randomBytes(4).toString('hex'); // e.g. "a1b2c3d4"
-  rooms.set(id, { receiver: null, sender: null, createdAt: Date.now() });
+  rooms.set(id, { receiver: null, sender: null, createdAt: Date.now(), senderDisconnectTimer: null });
   return id;
 }
 
@@ -28,17 +26,17 @@ function getRoom(id) {
 }
 
 function cleanupRooms() {
-  const TEN_MIN = 10 * 60 * 1000;
-  const now     = Date.now();
+  const FIFTEEN_MIN = 15 * 60 * 1000;
+  const now         = Date.now();
   for (const [id, room] of rooms) {
-    if (now - room.createdAt > TEN_MIN) {
-      // Close any lingering sockets
+    if (now - room.createdAt > FIFTEEN_MIN) {
+      if (room.senderDisconnectTimer) clearTimeout(room.senderDisconnectTimer);
       [room.receiver, room.sender].forEach(ws => { try { ws && ws.close(); } catch {} });
       rooms.delete(id);
     }
   }
 }
-setInterval(cleanupRooms, 60_000); // run every minute
+setInterval(cleanupRooms, 60_000);
 
 // ── Page routes ───────────────────────────────────────────────────────────────
 const pub = (f) => path.join(__dirname, 'public', f);
@@ -92,29 +90,46 @@ app.get('/api/room/new', (_req, res) => {
   res.json({ roomId: id, senderUrl: url });
 });
 
-// Serve sender page for /s/:roomId
 app.get('/s/:roomId', (req, res) => {
   const roomId = req.params.roomId;
   const room   = getRoom(roomId);
   if (!room) {
-    // Session expirée ou ID invalide — redirige vers l'accueil avec message
     return res.redirect('/?expired=1');
   }
   res.sendFile(path.join(__dirname, 'public', 'sender.html'));
 });
 
-// ── WebSocket signaling ────────────────────────────────────────────────────────
+// ── WebSocket signaling with Heartbeat & Mobile Disconnect Grace Period ─────────
 function safeSend(ws, obj) {
   try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); } catch {}
 }
 
+// Keep-alive ping interval
+const pingInterval = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) return ws.terminate();
+    ws.isAlive = false;
+    try { ws.ping(); } catch {}
+  });
+}, 15000);
+
+wss.on('close', () => clearInterval(pingInterval));
+
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
   let myRole   = null;
   let myRoomId = null;
+
+  ws.on('pong', () => { ws.isAlive = true; });
 
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
+
+    if (msg.type === 'ping') {
+      ws.isAlive = true;
+      return safeSend(ws, { type: 'pong' });
+    }
 
     // ── Registration ────────────────────────────────────────────────────────
     if (msg.type === 'register') {
@@ -123,6 +138,13 @@ wss.on('connection', (ws) => {
 
       const room = getRoom(myRoomId);
       if (!room) { safeSend(ws, { type: 'error', code: 'room-not-found' }); ws.close(); return; }
+
+      // If sender was in grace period disconnect, cancel timer
+      if (myRole === 'sender' && room.senderDisconnectTimer) {
+        clearTimeout(room.senderDisconnectTimer);
+        room.senderDisconnectTimer = null;
+        console.log(`[signal] sender reconnected to room ${myRoomId} within grace period`);
+      }
 
       room[myRole] = ws;
       console.log(`[signal] ${myRole} joined room ${myRoomId}`);
@@ -153,11 +175,22 @@ wss.on('connection', (ws) => {
   ws.on('close', () => {
     if (!myRoomId) return;
     const room = getRoom(myRoomId);
-    if (room && myRole && room[myRole] === ws) {
-      console.log(`[signal] ${myRole} left room ${myRoomId}`);
-      room[myRole] = null;
-      const other = myRole === 'receiver' ? room.sender : room.receiver;
-      safeSend(other, { type: 'peer-disconnected' });
+    if (!room || room[myRole] !== ws) return;
+
+    console.log(`[signal] ${myRole} websocket closed for room ${myRoomId}`);
+    room[myRole] = null;
+
+    if (myRole === 'sender') {
+      // Grace period (15s) for sender (e.g. mobile photo picker tab backgrounding)
+      if (room.senderDisconnectTimer) clearTimeout(room.senderDisconnectTimer);
+      room.senderDisconnectTimer = setTimeout(() => {
+        if (!room.sender && room.receiver) {
+          console.log(`[signal] sender grace period expired for room ${myRoomId}, notifying receiver`);
+          safeSend(room.receiver, { type: 'peer-disconnected' });
+        }
+      }, 15000);
+    } else if (myRole === 'receiver') {
+      safeSend(room.sender, { type: 'peer-disconnected' });
     }
   });
 });
