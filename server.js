@@ -8,8 +8,16 @@ const app    = express();
 const server = http.createServer(app);
 const wss    = new WebSocketServer({ server });
 
+app.set('trust proxy', 1);
+
 const PORT   = process.env.PORT   || 3000;
-const DOMAIN = process.env.DOMAIN || `http://localhost:${PORT}`;
+
+function getCanonicalHost(req) {
+  if (process.env.DOMAIN) return process.env.DOMAIN.replace(/\/+$/, '');
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host  = req.headers['x-forwarded-host']  || req.get('host') || 'localhost:3000';
+  return `${proto}://${host}`;
+}
 
 // ── Room management ────────────────────────────────────────────────────────────
 // Map<roomId, { receiver: WebSocket|null, sender: WebSocket|null, createdAt: number, disconnectTimer: Timeout|null }>
@@ -45,9 +53,10 @@ app.get('/',        (_req, res) => res.sendFile(pub('landing.html')));
 app.get('/app',     (_req, res) => res.sendFile(pub('app.html')));
 app.get('/privacy', (_req, res) => res.sendFile(pub('privacy.html')));
 
-app.get('/robots.txt', (_req, res) => {
+app.get('/robots.txt', (req, res) => {
+  const host = getCanonicalHost(req);
   res.type('text/plain').send(
-    `User-agent: *\nAllow: /\nDisallow: /s/\nDisallow: /api/\nSitemap: ${DOMAIN}/sitemap.xml`
+    `User-agent: *\nAllow: /\nDisallow: /s/\nDisallow: /api/\nSitemap: ${host}/sitemap.xml`
   );
 });
 
@@ -55,23 +64,24 @@ app.get('/ads.txt', (_req, res) => {
   res.sendFile(pub('ads.txt'));
 });
 
-app.get('/sitemap.xml', (_req, res) => {
+app.get('/sitemap.xml', (req, res) => {
+  const host  = getCanonicalHost(req);
   const langs = ['fr','en','es','de','pt','it','zh','ja','ar'];
   const today = new Date().toISOString().split('T')[0];
   const urls  = langs.map(l => `
   <url>
-    <loc>${DOMAIN}/?lang=${l}</loc>
+    <loc>${host}/?lang=${l}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>${l === 'fr' || l === 'en' ? '1.0' : '0.8'}</priority>
-    <xhtml:link rel="alternate" hreflang="${l}" href="${DOMAIN}/?lang=${l}"/>
+    <xhtml:link rel="alternate" hreflang="${l}" href="${host}/?lang=${l}"/>
   </url>`).join('');
 
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>${DOMAIN}/</loc>
+    <loc>${host}/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
@@ -83,9 +93,10 @@ app.get('/sitemap.xml', (_req, res) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── REST API ──────────────────────────────────────────────────────────────────
-app.get('/api/room/new', (_req, res) => {
-  const id  = createRoom();
-  const url = `${DOMAIN}/s/${id}`;
+app.get('/api/room/new', (req, res) => {
+  const id   = createRoom();
+  const host = getCanonicalHost(req);
+  const url  = `${host}/s/${id}`;
   console.log(`[room] created ${id} → ${url}`);
   res.json({ roomId: id, senderUrl: url });
 });
