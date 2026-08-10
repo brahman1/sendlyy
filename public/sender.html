@@ -488,7 +488,6 @@
 
     dc = pc.createDataChannel('file-transfer');
     dc.binaryType = 'arraybuffer';
-    dc.bufferedAmountLowThreshold = 256 * 1024; // 256 KB event threshold for backpressure
 
     dc.onopen  = () => { rtcReady = true;  setStatus('ok', t('senderConnected')); };
     dc.onclose = () => { rtcReady = false; if (!ws || ws.readyState !== WebSocket.OPEN) setStatus('err', t('senderDisconnected')); };
@@ -657,25 +656,13 @@
     }, 500);
   }
 
-  // ── Event-Driven Backpressure Flow Control Helper ─────────────────────────────
-  function waitForBufferDrain(dataChannel) {
-    if (dataChannel.bufferedAmount <= 512 * 1024) return Promise.resolve();
-    return new Promise(resolve => {
-      const handler = () => {
-        dataChannel.removeEventListener('bufferedamountlow', handler);
-        resolve();
-      };
-      dataChannel.addEventListener('bufferedamountlow', handler);
-      setTimeout(handler, 150); // Fallback timer
-    });
-  }
-
-  // ── Batch Send via WebRTC DataChannel (Event-Driven Backpressure) ─────────────
+  // ── Ultra-Fast & Non-Blocking Batch Send via WebRTC ───────────────────────────
   async function sendBatchFiles() {
     sendOvl.classList.add('active');
     swipeZone.classList.remove('active');
 
     const totalFiles = selectedFiles.length;
+    let sentCount = 0;
 
     for (let i = 0; i < totalFiles; i++) {
       const file = selectedFiles[i];
@@ -684,34 +671,64 @@
         .replace('{total}', totalFiles)
         .replace('{name}', file.name);
 
-      dc.send(JSON.stringify({ name: file.name, size: file.size, type: file.type }));
-
-      const buffer = await file.arrayBuffer();
-      let offset = 0;
-
-      while (offset < buffer.byteLength) {
-        if (dc.bufferedAmount > 512 * 1024) {
-          await waitForBufferDrain(dc);
-        }
-
-        const chunkSize = Math.min(CHUNK, buffer.byteLength - offset);
-        dc.send(buffer.slice(offset, offset + chunkSize));
-        offset += chunkSize;
-
-        const filePct = offset / buffer.byteLength;
-        const overallPct = Math.min(100, Math.round(((i + filePct) / totalFiles) * 100));
-        sendFill.style.width = overallPct + '%';
+      let buffer;
+      try {
+        // Read file from disk BEFORE sending header over DataChannel
+        buffer = await file.arrayBuffer();
+      } catch (err) {
+        console.warn('[send] Could not read file:', file.name, err);
+        continue;
       }
 
-      // Small 40ms pause between files for receiver DOM & RAM breathing room
-      await new Promise(r => setTimeout(r, 40));
+      // Send JSON header
+      try {
+        dc.send(JSON.stringify({ name: file.name, size: file.size, type: file.type }));
+      } catch (e) {
+        console.error('[send] DataChannel send header failed:', e);
+        break;
+      }
+
+      // Send binary chunks with fast zero-copy & non-blocking backpressure
+      let offset = 0;
+      const uint8 = new Uint8Array(buffer);
+
+      while (offset < uint8.byteLength) {
+        // Fast backpressure: wait 10ms if WebRTC buffer exceeds 1MB
+        if (dc.bufferedAmount > 1024 * 1024) {
+          await new Promise(resolve => setTimeout(resolve, 10));
+          continue;
+        }
+
+        const end = Math.min(offset + CHUNK, uint8.byteLength);
+        const chunk = uint8.subarray(offset, end);
+        try {
+          dc.send(chunk);
+        } catch (e) {
+          console.error('[send] DataChannel send chunk failed:', e);
+          break;
+        }
+        offset = end;
+
+        const filePct = offset / uint8.byteLength;
+        const overallPct = Math.min(100, Math.round(((i + filePct) / totalFiles) * 100));
+        sendFill.style.width = overallPct + '%';
+
+        // Yield to Android main thread every 1MB
+        if (offset % (16 * CHUNK) === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+
+      sentCount++;
+      // 30ms breathing room between consecutive files
+      await new Promise(r => setTimeout(r, 30));
     }
 
     sendFill.style.width = '100%';
     sendLabel.textContent = t('senderDone');
     setTimeout(() => {
       sendOvl.classList.remove('active');
-      successTitle.textContent = `${totalFiles} ${t('senderBatchSuccess')}`;
+      successTitle.textContent = `${sentCount} ${t('senderBatchSuccess')}`;
       successOvl.classList.add('active');
     }, 300);
   }
