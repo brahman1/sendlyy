@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
   <!-- ── Google AdSense ────────────────────────────────────────────────── -->
   <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script> -->
@@ -133,10 +134,30 @@
       flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0;
     }
 
+    .panel-files-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
     .panel-files h2 {
       font-size: .95rem; font-weight: 600; color: var(--muted);
     }
     .panel-files h2 span { color: var(--text); }
+
+    .download-all-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: .82rem; font-weight: 600; font-family: inherit;
+      border: none; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(108,99,255,.25);
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+    }
+    .download-all-btn:hover {
+      opacity: .92; transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(108,99,255,.35);
+    }
+    .download-all-btn:disabled {
+      opacity: .5; cursor: not-allowed; transform: none;
+    }
 
     #files-grid {
       display: grid;
@@ -286,7 +307,17 @@
     </section>
 
     <section class="panel-files" aria-label="Fichiers reçus">
-      <h2><span id="file-count">0</span> <span id="files-label">fichier(s) reçu(s)</span></h2>
+      <div class="panel-files-header">
+        <h2><span id="file-count">0</span> <span id="files-label">fichier(s) reçu(s)</span></h2>
+        <button id="download-all-btn" class="download-all-btn" style="display: none;" onclick="downloadAllFiles()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span id="download-all-text">Télécharger tout</span>
+        </button>
+      </div>
       <div id="files-grid">
         <div id="empty-state" aria-live="polite">
           <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
@@ -320,6 +351,7 @@
   let receiveBuffer = [], receiveSize = 0, incomingMeta = null;
   let fileCount = 0, inProgressCard = null;
   let wsConnecting = false; // guard against reconnect loop
+  let receivedFiles = [];
 
   // ── DOM ───────────────────────────────────────────────────────────────────────
   const dot        = document.getElementById('dot');
@@ -347,6 +379,8 @@
       qrUrlEl.textContent = t('appGenerating');
     }
     document.querySelectorAll('.download-btn-text').forEach(el => el.textContent = t('appDownload'));
+    const downloadAllTextEl = document.getElementById('download-all-text');
+    if (downloadAllTextEl) downloadAllTextEl.textContent = t('appDownloadAll');
     if (currentStatusKey) setStatusText(t(currentStatusKey));
     document.title = 'Sendlyy — ' + t('appTitle');
   }
@@ -480,6 +514,8 @@
             if (currentFile && currentFile.id === msg.id) {
               const blob = new Blob(currentChunks, { type: currentFile.mime || 'application/octet-stream' });
               finalizeCard(inProgressCard, blob, currentFile);
+              receivedFiles.push({ name: currentFile.name, blob: blob });
+              updateDownloadAllButton();
 
               // Immediately send ACK back over DataChannel to trigger next file on sender
               try {
@@ -513,6 +549,8 @@
           if (!currentFile.type && currentReceivedSize >= currentFile.size) {
             const blob = new Blob(currentChunks, { type: currentFile.mime || 'application/octet-stream' });
             finalizeCard(inProgressCard, blob, currentFile);
+            receivedFiles.push({ name: currentFile.name, blob: blob });
+            updateDownloadAllButton();
             try { channel.send(JSON.stringify({ type: 'file-ack', id: currentFile.id })); } catch {}
             currentFile = null; currentChunks = []; currentReceivedSize = 0;
             inProgressCard = null;
@@ -571,6 +609,76 @@
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
+  function updateDownloadAllButton() {
+    const btn = document.getElementById('download-all-btn');
+    if (!btn) return;
+    if (receivedFiles.length >= 1) {
+      btn.style.display = 'inline-flex';
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  async function downloadAllFiles() {
+    if (receivedFiles.length === 0) return;
+    const btn = document.getElementById('download-all-btn');
+    const btnText = document.getElementById('download-all-text');
+    const originalText = t('appDownloadAll');
+
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.textContent = t('appZipping');
+
+    try {
+      if (window.JSZip) {
+        const zip = new JSZip();
+        const usedNames = new Map();
+
+        for (const item of receivedFiles) {
+          let filename = item.name || 'file';
+          if (usedNames.has(filename)) {
+            const count = usedNames.get(filename) + 1;
+            usedNames.set(filename, count);
+            const extIndex = filename.lastIndexOf('.');
+            if (extIndex > 0) {
+              filename = `${filename.slice(0, extIndex)}_${count}${filename.slice(extIndex)}`;
+            } else {
+              filename = `${filename}_${count}`;
+            }
+          } else {
+            usedNames.set(filename, 1);
+          }
+          zip.file(filename, item.blob);
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(zipBlob);
+        link.download = 'droplocal-files.zip';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      } else {
+        // Fallback: sequential download
+        for (let i = 0; i < receivedFiles.length; i++) {
+          setTimeout(() => {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(receivedFiles[i].blob);
+            link.download = receivedFiles[i].name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          }, i * 300);
+        }
+      }
+    } catch (err) {
+      console.error('Error bundling downloads:', err);
+    } finally {
+      if (btn) btn.disabled = false;
+      if (btnText) btnText.textContent = originalText;
+    }
+  }
+
   function fmt(b) {
     if (b < 1024)     return b + ' B';
     if (b < 1048576)  return (b/1024).toFixed(1) + ' KB';
