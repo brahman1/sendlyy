@@ -96,7 +96,7 @@
     /* ── Left panel — QR ─────────────────────────────────────────────── */
     .panel-qr {
       display: flex; flex-direction: column; align-items: center;
-      gap: 20px; width: 300px; flex-shrink: 0;
+      gap: 20px; width: clamp(280px, 22vw, 400px); flex-shrink: 0;
     }
 
     .qr-card {
@@ -249,6 +249,14 @@
       font-size: .72rem; color: rgba(226,232,240,0.3); font-weight: 500;
     }
 
+    @media (min-width: 1200px) {
+      .panel-qr { width: clamp(340px, 24vw, 420px); }
+      .qr-card  { padding: 32px; }
+    }
+    @media (min-width: 1800px) {
+      .panel-qr { width: 440px; }
+      .qr-card  { padding: 36px; }
+    }
     @media (max-width: 700px) {
       main { flex-direction: column; padding: 16px; }
       .panel-qr { width: 100%; }
@@ -412,8 +420,11 @@
     const { roomId, senderUrl } = data;
 
     qrUrl.textContent = senderUrl;
+    const qrSize = window.innerWidth >= 1800 ? 320
+                 : window.innerWidth >= 1200 ? 280
+                 : 220;
     new QRCode(qrContainer, {
-      text: senderUrl, width: 220, height: 220,
+      text: senderUrl, width: qrSize, height: qrSize,
       colorDark: '#e2e8f0', colorLight: '#12121a',
       correctLevel: QRCode.CorrectLevel.H
     });
