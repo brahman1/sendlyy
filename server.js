@@ -56,6 +56,12 @@ app.get('/',        (_req, res) => res.sendFile(pub('landing.html')));
 app.get('/app',     (_req, res) => res.sendFile(pub('app.html')));
 app.get('/privacy', (_req, res) => res.sendFile(pub('privacy.html')));
 
+// Routes SEO ciblées (redirigent vers la landing page tout en captant les requêtes exactes)
+app.get('/transfert-fichier-iphone-vers-pc', (_req, res) => res.sendFile(pub('landing.html')));
+app.get('/transfert-photo-iphone-pc',        (_req, res) => res.sendFile(pub('landing.html')));
+app.get('/transfert-fichier-android-pc',     (_req, res) => res.sendFile(pub('landing.html')));
+app.get('/alternative-airdrop-windows',      (_req, res) => res.sendFile(pub('landing.html')));
+
 app.get('/robots.txt', (req, res) => {
   const host = getCanonicalHost(req);
   res.type('text/plain').send(
@@ -75,9 +81,24 @@ app.get('/sitemap.xml', (req, res) => {
   <url>
     <loc>${host}/?lang=${l}</loc>
     <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>${l === 'fr' || l === 'en' ? '1.0' : '0.8'}</priority>
     <xhtml:link rel="alternate" hreflang="${l}" href="${host}/?lang=${l}"/>
+  </url>`).join('');
+
+  const seoUrls = [
+    '/transfert-fichier-iphone-vers-pc',
+    '/transfert-photo-iphone-pc',
+    '/transfert-fichier-android-pc',
+    '/alternative-airdrop-windows',
+    '/app',
+    '/privacy'
+  ].map(p => `
+  <url>
+    <loc>${host}${p}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>`).join('');
 
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
@@ -86,9 +107,9 @@ app.get('/sitemap.xml', (req, res) => {
   <url>
     <loc>${host}/</loc>
     <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
-  </url>${urls}
+  </url>${urls}${seoUrls}
 </urlset>`);
 });
 
