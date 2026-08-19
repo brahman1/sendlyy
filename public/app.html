@@ -619,15 +619,15 @@
             <div class="name" style="font-size:0.8rem; color:var(--text); white-space:pre-wrap; word-break:break-word; max-height: 80px; overflow-y: auto; line-height: 1.4;">${text}</div>
             <div class="size" data-i18n="appSharedText">${t('appSharedText')}</div>
           </div>
-          <div style="display:flex; flex-direction:row; gap:8px; align-items:center;">
-            <button class="download-btn copy-txt-btn" style="cursor: pointer; padding: 6px 12px;">
+          <div style="display:flex; flex-direction:row; gap:8px; align-items:center; margin: 0 12px 12px;">
+            <button class="download-btn copy-txt-btn" style="cursor: pointer; padding: 6px 12px; margin: 0; flex: 1;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
               </svg>
               <span class="copy-txt-label" data-i18n="appCopyBtn">${t('appCopyBtn')}</span>
             </button>
-            <a class="download-btn" href="${url}" download="Texte_Partage.txt" style="cursor: pointer; padding: 6px 12px; background: transparent; border-color: transparent; color: var(--muted);">
+            <a class="download-btn" href="${url}" download="Texte_Partage.txt" style="cursor: pointer; padding: 6px 12px; background: transparent; color: var(--text); margin: 0; flex: 1;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="7 10 12 15 17 10"/>
@@ -647,17 +647,15 @@
             copyLabel.removeAttribute('data-i18n'); // prevent language swap from resetting it during animation
             
             // Visual effect
-            copyBtn.style.borderColor = 'var(--accent)';
-            copyBtn.style.color = 'var(--accent)';
-            copyBtn.style.background = 'rgba(108, 99, 255, 0.1)';
+            copyBtn.style.color = '#fff';
+            copyBtn.style.background = '#10B981'; // Green to indicate success
             copySvg.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>'; // Checkmark
             
             setTimeout(() => {
               copyLabel.textContent = t('appCopyBtn');
               copyLabel.setAttribute('data-i18n', 'appCopyBtn');
-              copyBtn.style.borderColor = 'var(--border)';
-              copyBtn.style.color = 'var(--text)';
-              copyBtn.style.background = 'var(--surface2)';
+              copyBtn.style.color = '';
+              copyBtn.style.background = '';
               copySvg.innerHTML = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>';
             }, 2000);
           });
