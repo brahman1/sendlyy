@@ -291,7 +291,7 @@
           <button class="btn-secondary" id="add-more-btn">+ Ajouter</button>
           <button class="btn-secondary" id="clear-all-btn">Effacer</button>
           <!-- NOUVEAU BOUTON ENVOYER (masqué par défaut) -->
-          <button class="btn-primary" id="send-btn" style="display:none; flex: 1.5; padding: 7px 10px; border-radius: 99px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-family: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; border: none;" data-i18n="senderSendBtn">Envoyer</button>
+          <button class="btn-primary" id="send-btn" style="display:block; flex: 1.5; padding: 7px 10px; border-radius: 99px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-family: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; border: none;" data-i18n="senderSendBtn">Envoyer</button>
         </div>
       </div>
 
@@ -601,6 +601,20 @@
     updateBatchUI();
   }
 
+  
+  const textInput = document.getElementById('text-input');
+  const addTextBtn = document.getElementById('add-text-btn');
+  if (addTextBtn && textInput) {
+    addTextBtn.addEventListener('click', () => {
+      const txt = textInput.value.trim();
+      if (!txt) return;
+      const file = new File([txt], "Texte_Partage.txt", { type: "text/plain" });
+      selectedFiles.push(file);
+      updateBatchUI();
+      textInput.value = '';
+    });
+  }
+
   function updateBatchUI() {
     activeObjectURLs.forEach(url => URL.revokeObjectURL(url));
     activeObjectURLs = [];
@@ -874,9 +888,7 @@
   // ── Adaptation UX pour Ordinateur (PC / Mac) ───────────────────────────────────
   const sendBtn = document.getElementById('send-btn');
   const isDesktop = !matchMedia('(pointer: coarse)').matches || window.innerWidth > 768;
-  if (isDesktop) {
-    sendBtn.style.display = 'block';
-  }
+
   sendBtn.addEventListener('click', triggerSendBatch);
   
   // Drag & Drop

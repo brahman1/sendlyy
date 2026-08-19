@@ -605,6 +605,27 @@
   }
 
   function finalizeCard(card, blob, meta) {
+    if (meta.name === 'Texte_Partage.txt') {
+      blob.text().then(text => {
+        card.innerHTML = `
+          <div class="file-icon">📝</div>
+          <div class="meta" style="flex:1;">
+            <div class="name" style="font-size:0.8rem; color:var(--text); white-space:pre-wrap; word-break:break-word; max-height: 80px; overflow-y: auto; line-height: 1.4;">${text}</div>
+            <div class="size">Texte partagé</div>
+          </div>
+          <button class="download-btn copy-txt-btn" style="background:var(--surface2); color:var(--text); border:1px solid var(--border); padding: 8px 12px; cursor: pointer;">
+            📋 Copier
+          </button>
+        `;
+        card.querySelector('.copy-txt-btn').addEventListener('click', () => {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Texte copié !');
+          });
+        });
+      });
+      return;
+    }
+
     const url   = URL.createObjectURL(blob);
     const isImg = isImage(meta);
     card.innerHTML = `
