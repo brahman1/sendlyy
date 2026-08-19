@@ -55,6 +55,8 @@ const pub = (f) => path.join(__dirname, 'public', f);
 app.get('/',        (_req, res) => res.sendFile(pub('landing.html')));
 app.get('/app',     (_req, res) => res.sendFile(pub('app.html')));
 app.get('/privacy', (_req, res) => res.sendFile(pub('privacy.html')));
+app.get('/terms', (_req, res) => res.sendFile(pub('terms.html')));
+app.get('/contact', (_req, res) => res.sendFile(pub('contact.html')));
 
 // Routes SEO ciblées (redirigent vers la landing page tout en captant les requêtes exactes)
 app.get('/transfert-fichier-iphone-vers-pc', (_req, res) => res.sendFile(pub('landing.html')));
@@ -92,7 +94,9 @@ app.get('/sitemap.xml', (req, res) => {
     '/transfert-fichier-android-pc',
     '/alternative-airdrop-windows',
     '/app',
-    '/privacy'
+      '/privacy',
+      '/terms',
+      '/contact'
   ].map(p => `
   <url>
     <loc>${host}${p}</loc>
