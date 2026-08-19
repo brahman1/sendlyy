@@ -296,6 +296,10 @@
         <div class="qr-title" id="qr-label">📱 Scannez pour envoyer</div>
         <div id="qr-container" role="img" aria-label="QR Code"></div>
         <div class="qr-url" id="qr-url">Génération…</div>
+        <!-- NOUVEAU BOUTON COPIER -->
+        <button id="copy-link-btn" class="btn-secondary" style="margin-top: 12px; padding: 6px 14px; font-size: 0.75rem; font-weight: 500; border-radius: 8px; cursor: pointer; background: var(--surface2); color: var(--text); border: 1px solid var(--border); transition: border-color .2s;" onclick="copyLink()">
+          🔗 <span id="copy-text" data-i18n="appCopyLink">Copier le lien</span>
+        </button>
       </div>
       <div class="instruction" id="instruction-box">
         <strong>1.</strong> Connectez le téléphone et l'ordinateur au <strong>même réseau Wi-Fi</strong><br>
@@ -705,6 +709,17 @@
     if (mime.includes('pdf')      || /\.pdf$/i.test(name)) return '📄';
     if (mime.includes('zip')      || /\.(zip|rar|7z|tar|gz)$/i.test(name)) return '📦';
     return '📁';
+  }
+
+  // ── Copier le lien ────────────────────────────────────────────────────────────
+  function copyLink() {
+    const url = qrUrl.textContent;
+    if (!url || url.includes('…')) return;
+    navigator.clipboard.writeText(url).then(() => {
+      showToast(t('appLinkCopied') || 'Lien copié !');
+    }).catch(() => {
+      showToast('Erreur de copie');
+    });
   }
 
   init();

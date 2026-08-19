@@ -290,6 +290,8 @@
         <div class="batch-actions">
           <button class="btn-secondary" id="add-more-btn">+ Ajouter</button>
           <button class="btn-secondary" id="clear-all-btn">Effacer</button>
+          <!-- NOUVEAU BOUTON ENVOYER (masqué par défaut) -->
+          <button class="btn-primary" id="send-btn" style="display:none; flex: 1.5; padding: 7px 10px; border-radius: 99px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-family: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; border: none;" data-i18n="senderSendBtn">Envoyer</button>
         </div>
       </div>
 
@@ -869,6 +871,37 @@
     if (type.includes('zip'))      return '📦';
     return '📁';
   }
+  // ── Adaptation UX pour Ordinateur (PC / Mac) ───────────────────────────────────
+  const sendBtn = document.getElementById('send-btn');
+  const isDesktop = !matchMedia('(pointer: coarse)').matches || window.innerWidth > 768;
+  if (isDesktop) {
+    sendBtn.style.display = 'block';
+  }
+  sendBtn.addEventListener('click', triggerSendBatch);
+  
+  // Drag & Drop
+  const dndZone = document.getElementById('stage');
+  dndZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    if (isDesktop) dndZone.style.boxShadow = 'inset 0 0 0 2px var(--accent)';
+  });
+  dndZone.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dndZone.style.boxShadow = 'none';
+  });
+  dndZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dndZone.style.boxShadow = 'none';
+    const droppedFiles = Array.from(e.dataTransfer.files);
+    if (!droppedFiles.length) return;
+    
+    droppedFiles.forEach(nf => {
+      if (!selectedFiles.some(f => f.name === nf.name && f.size === nf.size)) {
+        selectedFiles.push(nf);
+      }
+    });
+    updateBatchUI();
+  });
   </script>
 </body>
 </html>
