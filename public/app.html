@@ -453,7 +453,7 @@
     ws.onopen = () => {
       wsConnecting = false;
       ws.send(JSON.stringify({ type: 'register', role: 'receiver', roomId }));
-      setStatus('waiting', t('appWaiting'));
+      setStatus('waiting', 'appWaiting');
     };
 
     ws.onmessage = async ({ data }) => {
@@ -461,11 +461,11 @@
       if (msg.type === 'ping') return ws.send(JSON.stringify({ type: 'pong' }));
 
       if (msg.type === 'error' && msg.code === 'room-not-found') {
-        setStatus('waiting', t('appWaiting'));
+        setStatus('waiting', 'appWaiting');
         return;
       }
       if (msg.type === 'sender-connected') {
-        setStatus('linked', t('appLinked'));
+        setStatus('linked', 'appLinked');
         showToast(t('appPhoneConnected'));
         if (!dataChannelOpen) await startWebRTC();
       }
@@ -480,7 +480,7 @@
       }
       if (msg.type === 'peer-disconnected') {
         if (!dataChannelOpen) {
-          setStatus('waiting', t('appWaiting'));
+          setStatus('waiting', 'appWaiting');
           showToast(t('appPhoneDisconnected'));
           if (pc) { try { pc.close(); } catch {} pc = null; }
         }
@@ -510,12 +510,12 @@
     channel.binaryType = 'arraybuffer';
     channel.onopen  = () => {
       dataChannelOpen = true;
-      setStatus('linked', t('appLinked'));
+      setStatus('linked', 'appLinked');
       currentFile = null; currentChunks = []; currentReceivedSize = 0;
     };
     channel.onclose = () => {
       dataChannelOpen = false;
-      setStatus('waiting', t('appWaiting'));
+      setStatus('waiting', 'appWaiting');
       currentFile = null; currentChunks = []; currentReceivedSize = 0;
     };
 
@@ -548,7 +548,7 @@
               inProgressCard = null;
               fileCount++;
               fileCountEl.textContent = fileCount;
-              setStatus('linked', t('appLinked'));
+              setStatus('linked', 'appLinked');
               showToast(t('appReceived'));
             }
           } else if (msg.name && msg.size) {
@@ -577,7 +577,7 @@
             currentFile = null; currentChunks = []; currentReceivedSize = 0;
             inProgressCard = null;
             fileCount++; fileCountEl.textContent = fileCount;
-            setStatus('linked', t('appLinked'));
+            setStatus('linked', 'appLinked');
             showToast(t('appReceived'));
           }
         }
