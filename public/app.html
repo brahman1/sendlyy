@@ -655,7 +655,7 @@
   function updateDownloadAllButton() {
     const btn = document.getElementById('download-all-btn');
     if (!btn) return;
-    if (receivedFiles.length >= 1) {
+    if (receivedFiles.length >= 2) {
       btn.style.display = 'inline-flex';
     } else {
       btn.style.display = 'none';
