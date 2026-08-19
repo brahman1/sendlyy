@@ -267,6 +267,7 @@
     </div>
 
     <div id="stage">
+
       <div id="pick-area">
         <button id="pick-btn" aria-label="Choisir des fichiers">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -276,26 +277,30 @@
           </svg>
           <span id="pick-btn-label">Choisir</span>
         </button>
-        <div id="pick-label">Photos ou fichiers&#10;depuis votre galerie</div>
+        <div id="pick-label">Photos ou fichiers\ndepuis votre galerie</div>
         <input type="file" id="file-input" multiple accept="*/*" aria-label="Sélectionner des fichiers" />
       </div>
 
+      <div id="text-share-box" style="margin-top: 24px; text-align: center; max-width: 320px; width: 100%; align-self: center; z-index: 50; position: relative;">
+        <textarea id="text-input" placeholder="Ou tapez / collez un texte (lien, mot de passe...)" rows="2" style="width: 100%; border-radius: 12px; padding: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); resize: none; font-family: inherit; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+        <button class="btn-secondary" id="add-text-btn" style="margin-top: 8px; width: 100%; box-sizing: border-box;">+ Ajouter le texte</button>
+      </div>
+
       <!-- Multi-File Batch Preview Card -->
-      <div id="preview-card">
+      <div id="preview-card" style="z-index: 100; position: relative;">
         <div class="batch-header">
-          <span class="batch-title" id="batch-title">3 fichier(s) sélectionné(s)</span>
-          <span class="batch-size" id="batch-size">12.4 MB</span>
+          <span class="batch-title" id="batch-title"></span>
+          <span class="batch-size" id="batch-size"></span>
         </div>
         <div class="file-list" id="file-list"></div>
         <div class="batch-actions">
           <button class="btn-secondary" id="add-more-btn">+ Ajouter</button>
           <button class="btn-secondary" id="clear-all-btn">Effacer</button>
-          <!-- NOUVEAU BOUTON ENVOYER (masqué par défaut) -->
           <button class="btn-primary" id="send-btn" style="display:block; flex: 1.5; padding: 7px 10px; border-radius: 99px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-family: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; border: none;" data-i18n="senderSendBtn">Envoyer</button>
         </div>
       </div>
 
-      <div id="swipe-hint" role="note">
+      <div id="swipe-hint" role="note" style="z-index: 100; position: relative;">
         <div class="arrow-up" aria-hidden="true"><span></span><span></span><span></span></div>
         <span id="swipe-hint-text">Glissez vers le haut pour envoyer</span>
       </div>
@@ -616,21 +621,47 @@
   }
 
   function updateBatchUI() {
-    activeObjectURLs.forEach(url => URL.revokeObjectURL(url));
-    activeObjectURLs = [];
-
+    const textShareBox = document.getElementById('text-share-box');
     if (!selectedFiles.length) {
+      previewCard.style.display = 'none';
+      swipeHint.style.display = 'none';
       pickArea.style.display = 'flex';
-      previewCard.classList.remove('visible');
-      swipeHint.classList.remove('visible');
-      swipeZone.classList.remove('active');
+      if(textShareBox) textShareBox.style.display = 'block';
       return;
     }
+    previewCard.style.display = 'flex';
+    swipeHint.style.display = 'flex';
+    pickArea.style.display = 'none';
+    if(textShareBox) textShareBox.style.display = 'none';
+
+    const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
+    batchTitle.textContent = `${selectedFiles.length} ${t('senderFilesSelected')}`;
+    batchSize.textContent = fmt(totalBytes);
+    
+    fileList.innerHTML = '';
+    selectedFiles.forEach((f, i) => {
+      const el = document.createElement('div');
+      el.className = 'file-item';
+      el.innerHTML = `
+        <span class="file-item-icon">${emoji(f.type || (f.name === 'Texte_Partage.txt' ? 'text/plain' : ''))}</span>
+        <div class="file-item-info">
+          <div class="file-item-name" title="${f.name}">${f.name}</div>
+          <div class="file-item-size">${fmt(f.size)}</div>
+        </div>
+        <button class="remove-btn" aria-label="Retirer">&times;</button>
+      `;
+      el.querySelector('.remove-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeFile(i);
+      });
+      fileList.appendChild(el);
+    });
+  }
 
     pickArea.style.display = 'none';
     previewCard.classList.add('visible');
     swipeHint.classList.add('visible');
-    swipeZone.classList.add('active');
+    
 
     const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
     batchTitle.textContent = `${selectedFiles.length} ${t('senderFilesSelected')}`;
@@ -672,7 +703,8 @@
   // ── Universal Swipe & Touch Gesture Handler ──────────────────────────────────
   let touchStartY = null;
 
-  function onGestureStart(clientY) { touchStartY = clientY; }
+  function onGestureStart(clientY, target) {
+    if (target && (target.closest('button') || target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return; touchStartY = clientY; }
   function onGestureMove(clientY) {
     if (touchStartY === null) return;
     const dy = touchStartY - clientY;
@@ -690,14 +722,14 @@
     if (dy > 80) triggerSendBatch();
   }
 
-  swipeZone.addEventListener('touchstart', e => onGestureStart(e.touches[0].clientY), { passive: true });
-  swipeZone.addEventListener('touchmove',  e => onGestureMove(e.touches[0].clientY),  { passive: true });
-  swipeZone.addEventListener('touchend',   e => onGestureEnd(e.changedTouches[0].clientY), { passive: true });
+  document.addEventListener('touchstart', e => onGestureStart(e.touches[0].clientY, e.target), { passive: true });
+  document.addEventListener('touchmove',  e => onGestureMove(e.touches[0].clientY),  { passive: true });
+  document.addEventListener('touchend',   e => onGestureEnd(e.changedTouches[0].clientY), { passive: true });
 
   let isPointerDown = false;
-  swipeZone.addEventListener('pointerdown', e => { isPointerDown = true; onGestureStart(e.clientY); });
-  swipeZone.addEventListener('pointermove', e => { if (isPointerDown) onGestureMove(e.clientY); });
-  swipeZone.addEventListener('pointerup',   e => { if (isPointerDown) { isPointerDown = false; onGestureEnd(e.clientY); } });
+  document.addEventListener('pointerdown', e => { isPointerDown = true; onGestureStart(e.clientY, e.target); });
+  document.addEventListener('pointermove', e => { if (isPointerDown) onGestureMove(e.clientY); });
+  document.addEventListener('pointerup',   e => { if (isPointerDown) { isPointerDown = false; onGestureEnd(e.clientY); } });
 
   function resetCard() {
     previewCard.style.transform = '';
@@ -755,7 +787,7 @@
     if (!dc || dc.readyState !== 'open') return;
 
     sendOvl.classList.add('active');
-    swipeZone.classList.remove('active');
+    
 
     const totalFiles = selectedFiles.length;
 
