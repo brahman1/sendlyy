@@ -612,19 +612,37 @@
   function finalizeCard(card, blob, meta) {
     if (meta.name === 'Texte_Partage.txt') {
       blob.text().then(text => {
+        const url = URL.createObjectURL(blob);
         card.innerHTML = `
           <div class="file-icon">📝</div>
           <div class="meta" style="flex:1;">
             <div class="name" style="font-size:0.8rem; color:var(--text); white-space:pre-wrap; word-break:break-word; max-height: 80px; overflow-y: auto; line-height: 1.4;">${text}</div>
             <div class="size">Texte partagé</div>
           </div>
-          <button class="download-btn copy-txt-btn" style="background:var(--surface2); color:var(--text); border:1px solid var(--border); padding: 8px 12px; cursor: pointer;">
-            📋 Copier
-          </button>
+          <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+            <button class="download-btn copy-txt-btn" style="background:var(--surface2); color:var(--text); border:1px solid var(--border); padding: 8px 12px; cursor: pointer; transition:all .2s; font-size:0.8rem; white-space:nowrap;">
+              📋 Copier
+            </button>
+            <a href="${url}" download="Texte_Partage.txt" style="color:var(--muted); font-size:0.7rem; text-decoration:underline; align-self:center;">
+              Télécharger
+            </a>
+          </div>
         `;
-        card.querySelector('.copy-txt-btn').addEventListener('click', () => {
+        const copyBtn = card.querySelector('.copy-txt-btn');
+        copyBtn.addEventListener('click', () => {
           navigator.clipboard.writeText(text).then(() => {
             showToast('Texte copié !');
+            const oldHtml = copyBtn.innerHTML;
+            copyBtn.innerHTML = '✅ Copié';
+            copyBtn.style.borderColor = 'var(--accent)';
+            copyBtn.style.color = 'var(--accent)';
+            copyBtn.style.background = 'rgba(108, 99, 255, 0.1)';
+            setTimeout(() => {
+              copyBtn.innerHTML = oldHtml;
+              copyBtn.style.borderColor = 'var(--border)';
+              copyBtn.style.color = 'var(--text)';
+              copyBtn.style.background = 'var(--surface2)';
+            }, 2000);
           });
         });
       });
