@@ -267,7 +267,6 @@
     </div>
 
     <div id="stage">
-
       <div id="pick-area">
         <button id="pick-btn" aria-label="Choisir des fichiers">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -277,25 +276,27 @@
           </svg>
           <span id="pick-btn-label">Choisir</span>
         </button>
-        <div id="pick-label">Photos ou fichiers\ndepuis votre galerie</div>
+        <div id="pick-label">Photos ou fichiers&#10;depuis votre galerie</div>
         <input type="file" id="file-input" multiple accept="*/*" aria-label="Sélectionner des fichiers" />
       </div>
 
+      <!-- Multi-File Batch Preview Card -->
+      
       <div id="text-share-box" style="margin-top: 24px; text-align: center; max-width: 320px; width: 100%; align-self: center; z-index: 50; position: relative;">
         <textarea id="text-input" placeholder="Ou tapez / collez un texte (lien, mot de passe...)" rows="2" style="width: 100%; border-radius: 12px; padding: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); resize: none; font-family: inherit; font-size: 0.85rem; box-sizing: border-box;"></textarea>
         <button class="btn-secondary" id="add-text-btn" style="margin-top: 8px; width: 100%; box-sizing: border-box;">+ Ajouter le texte</button>
       </div>
 
-      <!-- Multi-File Batch Preview Card -->
       <div id="preview-card" style="z-index: 100; position: relative;">
         <div class="batch-header">
-          <span class="batch-title" id="batch-title"></span>
-          <span class="batch-size" id="batch-size"></span>
+          <span class="batch-title" id="batch-title">3 fichier(s) sélectionné(s)</span>
+          <span class="batch-size" id="batch-size">12.4 MB</span>
         </div>
         <div class="file-list" id="file-list"></div>
         <div class="batch-actions">
           <button class="btn-secondary" id="add-more-btn">+ Ajouter</button>
           <button class="btn-secondary" id="clear-all-btn">Effacer</button>
+          <!-- NOUVEAU BOUTON ENVOYER (masqué par défaut) -->
           <button class="btn-primary" id="send-btn" style="display:block; flex: 1.5; padding: 7px 10px; border-radius: 99px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-family: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; border: none;" data-i18n="senderSendBtn">Envoyer</button>
         </div>
       </div>
@@ -621,44 +622,20 @@
   }
 
   function updateBatchUI() {
-    const textShareBox = document.getElementById('text-share-box');
+    activeObjectURLs.forEach(url => URL.revokeObjectURL(url));
+    activeObjectURLs = [];
+
     if (!selectedFiles.length) {
-      previewCard.style.display = 'none';
-      swipeHint.style.display = 'none';
       pickArea.style.display = 'flex';
-      if(textShareBox) textShareBox.style.display = 'block';
+      if(document.getElementById('text-share-box')) document.getElementById('text-share-box').style.display = 'block';
+      previewCard.classList.remove('visible');
+      swipeHint.classList.remove('visible');
+      
       return;
     }
-    previewCard.style.display = 'flex';
-    swipeHint.style.display = 'flex';
-    pickArea.style.display = 'none';
-    if(textShareBox) textShareBox.style.display = 'none';
-
-    const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
-    batchTitle.textContent = `${selectedFiles.length} ${t('senderFilesSelected')}`;
-    batchSize.textContent = fmt(totalBytes);
-    
-    fileList.innerHTML = '';
-    selectedFiles.forEach((f, i) => {
-      const el = document.createElement('div');
-      el.className = 'file-item';
-      el.innerHTML = `
-        <span class="file-item-icon">${emoji(f.type || (f.name === 'Texte_Partage.txt' ? 'text/plain' : ''))}</span>
-        <div class="file-item-info">
-          <div class="file-item-name" title="${f.name}">${f.name}</div>
-          <div class="file-item-size">${fmt(f.size)}</div>
-        </div>
-        <button class="remove-btn" aria-label="Retirer">&times;</button>
-      `;
-      el.querySelector('.remove-btn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        removeFile(i);
-      });
-      fileList.appendChild(el);
-    });
-  }
 
     pickArea.style.display = 'none';
+    if(document.getElementById('text-share-box')) document.getElementById('text-share-box').style.display = 'none';
     previewCard.classList.add('visible');
     swipeHint.classList.add('visible');
     
@@ -704,7 +681,7 @@
   let touchStartY = null;
 
   function onGestureStart(clientY, target) {
-    if (target && (target.closest('button') || target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return; touchStartY = clientY; }
+    if (target && (target.closest && target.closest('button') || target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return; touchStartY = clientY; }
   function onGestureMove(clientY) {
     if (touchStartY === null) return;
     const dy = touchStartY - clientY;
@@ -920,7 +897,9 @@
   // ── Adaptation UX pour Ordinateur (PC / Mac) ───────────────────────────────────
   const sendBtn = document.getElementById('send-btn');
   const isDesktop = !matchMedia('(pointer: coarse)').matches || window.innerWidth > 768;
-
+  if (isDesktop) {
+    sendBtn.style.display = 'block';
+  }
   sendBtn.addEventListener('click', triggerSendBatch);
   
   // Drag & Drop
