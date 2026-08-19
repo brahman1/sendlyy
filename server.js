@@ -27,7 +27,7 @@ function getCanonicalHost(req) {
 const rooms = new Map();
 
 function createRoom() {
-  const id = crypto.randomBytes(4).toString('hex'); // e.g. "a1b2c3d4"
+  const id = Math.floor(100000 + Math.random() * 900000).toString(); // e.g. "123456"
   rooms.set(id, { receiver: null, sender: null, createdAt: Date.now(), senderDisconnectTimer: null });
   return id;
 }

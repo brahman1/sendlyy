@@ -118,8 +118,9 @@
     #qr-container img, #qr-container canvas { border-radius: 12px; display: block; }
 
     .qr-url {
-      font-size: .68rem; color: var(--muted);
-      word-break: break-all; text-align: center;
+      font-size: 1rem; color: var(--accent); font-weight: 700;
+      word-break: break-all; text-align: center; margin-top: 10px;
+      background: rgba(108, 99, 255, 0.1); padding: 8px 12px; border-radius: 8px;
     }
 
     .instruction {
@@ -423,7 +424,8 @@
     const data = await res.json();
     const { roomId, senderUrl } = data;
 
-    qrUrl.textContent = senderUrl;
+    qrUrl.textContent = senderUrl.replace(/^https?:\/\//, '');
+    qrUrl.setAttribute('data-full-url', senderUrl);
     const qrSize = window.innerWidth >= 1800 ? 320
                  : window.innerWidth >= 1200 ? 280
                  : 220;
@@ -713,7 +715,7 @@
 
   // ── Copier le lien ────────────────────────────────────────────────────────────
   function copyLink() {
-    const url = qrUrl.textContent;
+    const url = qrUrl.getAttribute('data-full-url') || qrUrl.textContent;
     if (!url || url.includes('…')) return;
     navigator.clipboard.writeText(url).then(() => {
       showToast(t('appLinkCopied') || 'Lien copié !');
