@@ -816,7 +816,7 @@
     }
 
     const ogUrl = document.querySelector('meta[property="og:url"]');
-    if (ogUrl) ogUrl.content = origin + '/';
+    if (ogUrl) ogUrl.content = path === '/' ? origin + '/' : origin + path;
 
     ['meta[property="og:image"]', 'meta[name="twitter:image"]'].forEach(sel => {
       const el = document.querySelector(sel);
