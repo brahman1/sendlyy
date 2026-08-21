@@ -808,9 +808,9 @@
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
     
-    // Si on est sur l'accueil, on gère la langue, sinon on garde l'URL SEO intacte
+    // Canonical = URL propre, sans paramètres de langue
     if (path === '/') {
-      canonical.href = `${origin}/?lang=${lang}`;
+      canonical.href = `${origin}/`;
     } else {
       canonical.href = `${origin}${path}`;
     }

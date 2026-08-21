@@ -79,14 +79,8 @@ app.get('/sitemap.xml', (req, res) => {
   const host  = getCanonicalHost(req);
   const langs = ['fr','en','es','de','pt','it','zh','ja','ar'];
   const today = new Date().toISOString().split('T')[0];
-  const urls  = langs.map(l => `
-  <url>
-    <loc>${host}/?lang=${l}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${l === 'fr' || l === 'en' ? '1.0' : '0.8'}</priority>
-    <xhtml:link rel="alternate" hreflang="${l}" href="${host}/?lang=${l}"/>
-  </url>`).join('');
+  const hreflangs = langs.map(l => `
+    <xhtml:link rel="alternate" hreflang="${l}" href="${host}/?lang=${l}"/>`).join('');
 
   const seoUrls = [
     '/transfert-fichier-iphone-vers-pc',
@@ -111,8 +105,8 @@ app.get('/sitemap.xml', (req, res) => {
     <loc>${host}/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>${urls}${seoUrls}
+    <priority>1.0</priority>${hreflangs}
+  </url>${seoUrls}
 </urlset>`);
 });
 
