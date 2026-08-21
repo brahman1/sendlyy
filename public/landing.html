@@ -804,9 +804,16 @@
     if (langSel) langSel.value = lang;
 
     const origin = location.origin;
+    const path = location.pathname;
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
-    canonical.href = `${origin}/?lang=${lang}`;
+    
+    // Si on est sur l'accueil, on gère la langue, sinon on garde l'URL SEO intacte
+    if (path === '/') {
+      canonical.href = `${origin}/?lang=${lang}`;
+    } else {
+      canonical.href = `${origin}${path}`;
+    }
 
     const ogUrl = document.querySelector('meta[property="og:url"]');
     if (ogUrl) ogUrl.content = origin + '/';

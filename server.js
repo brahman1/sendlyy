@@ -93,7 +93,6 @@ app.get('/sitemap.xml', (req, res) => {
     '/transfert-photo-iphone-pc',
     '/transfert-fichier-android-pc',
     '/alternative-airdrop-windows',
-    '/app',
       '/privacy',
       '/terms',
       '/contact'
