@@ -392,7 +392,7 @@ function renderSeoPage(page) {
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/content.css">
+  <link rel="stylesheet" href="/content.css?v=20260824-2">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Sendlyy">
   <meta property="og:locale" content="fr_FR">
@@ -409,8 +409,8 @@ function renderSeoPage(page) {
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
   <script type="application/ld+json">${renderJsonLd(page)}</script>
-  <script src="/i18n.js" defer></script>
-  <script src="/content-i18n.js" defer></script>
+  <script src="/i18n.js?v=20260824-2" defer></script>
+  <script src="/content-i18n.js?v=20260824-2" defer></script>
 </head>
 <body data-page-path="${page.path}" data-page-kind="${page.kind}">
   <a class="skip-link" href="#contenu" data-content-i18n="skip">Aller au contenu</a>
@@ -420,7 +420,7 @@ function renderSeoPage(page) {
       <div class="nav-links">
         <a href="/aide" data-content-i18n="help">Aide</a>
         <a href="/a-propos" data-content-i18n="about">À propos</a>
-        <label class="language-control"><span class="sr-only" data-content-i18n="language">Langue</span><select id="content-language" aria-label="Choisir la langue"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="it">Italiano</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ar">العربية</option></select></label>
+        <div class="language-control"><select id="content-language" aria-label="Choisir la langue"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="it">Italiano</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ar">العربية</option></select></div>
         <a class="button small" href="/app" data-content-i18n="launch">Lancer Sendlyy</a>
       </div>
     </nav>
@@ -450,7 +450,7 @@ function renderSeoPage(page) {
 }
 
 function renderNotFound() {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow"><title>Page introuvable | Sendlyy</title><link rel="stylesheet" href="/content.css"><link rel="icon" href="/favicon.ico"></head><body><main class="not-found"><p class="eyebrow">Erreur 404</p><h1>Cette page n’existe pas</h1><p>Le lien est peut-être ancien ou incomplet.</p><div class="hero-actions"><a class="button" href="/">Retour à l’accueil</a><a class="text-link" href="/aide">Consulter l’aide</a></div></main></body></html>`;
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow"><title>Page introuvable | Sendlyy</title><link rel="stylesheet" href="/content.css?v=20260824-2"><link rel="icon" href="/favicon.ico"></head><body><main class="not-found"><p class="eyebrow">Erreur 404</p><h1>Cette page n’existe pas</h1><p>Le lien est peut-être ancien ou incomplet.</p><div class="hero-actions"><a class="button" href="/">Retour à l’accueil</a><a class="text-link" href="/aide">Consulter l’aide</a></div></main></body></html>`;
 }
 
 module.exports = { SITE_ORIGIN, SEO_PAGES, renderSeoPage, renderNotFound };

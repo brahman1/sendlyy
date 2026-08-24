@@ -149,7 +149,8 @@
     const path = document.body.dataset.pagePath;
     const kind = document.body.dataset.pageKind;
     const titleKey = PAGE_KEYS[path];
-    const pageTitle = i[titleKey] || 'Sendlyy';
+    const sourcePageTitle = document.getElementById('page-title').textContent.trim();
+    const pageTitle = i[titleKey] || sourcePageTitle || 'Sendlyy';
     const lead = kind === 'guide' ? i.guideDesc : path === '/aide' ? c.helpLead : path === '/a-propos' ? c.aboutLead : path === '/privacy' ? i.privacyP2 : path === '/terms' ? c.termsLead : c.contactLead;
 
     window.setLang(lang);

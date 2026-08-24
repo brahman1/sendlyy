@@ -58,7 +58,8 @@ async function run() {
     assert.doesNotMatch(html, /pub-0000000000000000|ipapi\.co/i, `${pathname}: configuration temporaire détectée`);
     if (pathname !== '/') {
       assert.match(html, /id=["']content-language["']/i, `${pathname}: sélecteur de langue absent`);
-      assert.match(html, /src=["']\/content-i18n\.js["']/i, `${pathname}: traduction du contenu absente`);
+      assert.match(html, /src=["']\/content-i18n\.js\?v=\d+-\d+["']/i, `${pathname}: traduction du contenu absente ou non versionnée`);
+      assert.match(html, /href=["']\/content\.css\?v=\d+-\d+["']/i, `${pathname}: styles non versionnés`);
     }
 
     const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
@@ -92,6 +93,10 @@ async function run() {
   for (const language of ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar']) {
     assert.match(contentI18n, new RegExp(`\\n\\s{4}${language}: \\{`), `contenu manquant pour la langue ${language}`);
   }
+
+  const i18nAssetResponse = await fetch(`${localOrigin}/i18n.js?v=20260824-2`);
+  assert.equal(i18nAssetResponse.status, 200, 'fichier de traduction indisponible');
+  assert.match(i18nAssetResponse.headers.get('cache-control') || '', /max-age=0.*must-revalidate/i, 'les traductions ne doivent pas rester périmées dans le cache');
 
   const sitemapResponse = await fetch(`${localOrigin}/sitemap.xml`);
   assert.equal(sitemapResponse.status, 200);
