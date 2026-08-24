@@ -78,6 +78,9 @@ async function run() {
     assert.equal(response.status, 200, `${pathname}: lien interne cassé ou non canonique`);
   }
 
+  const frenchHome = await (await fetch(`${localOrigin}/`)).text();
+  assert.match(frenchHome, /<meta[^>]+name=["']msvalidate\.01["'][^>]+content=["']99C4C515386915FF99D97F8441DA90B8["']/i, 'balise de vérification Bing absente');
+
   const sitemap = await (await fetch(`${localOrigin}/sitemap.xml`)).text();
   assert.match(sitemap, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.equal((sitemap.match(/<url>/g) || []).length, allPaths.length, 'nombre d’URL incorrect dans le sitemap');
