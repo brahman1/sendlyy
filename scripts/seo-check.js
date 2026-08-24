@@ -56,6 +56,10 @@ async function run() {
     assert.match(html, /<html[^>]+lang=["']fr["']/i, `${pathname}: langue HTML absente`);
     assert.match(html, /<h1(?:\s|>)/i, `${pathname}: H1 absent`);
     assert.doesNotMatch(html, /pub-0000000000000000|ipapi\.co/i, `${pathname}: configuration temporaire détectée`);
+    if (pathname !== '/') {
+      assert.match(html, /id=["']content-language["']/i, `${pathname}: sélecteur de langue absent`);
+      assert.match(html, /src=["']\/content-i18n\.js["']/i, `${pathname}: traduction du contenu absente`);
+    }
 
     const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
     const description = getMeta(html, 'name', 'description');
@@ -76,6 +80,17 @@ async function run() {
   for (const pathname of internalLinks) {
     const response = await fetch(`${localOrigin}${pathname}`, { redirect: 'manual' });
     assert.equal(response.status, 200, `${pathname}: lien interne non canonique ou cassé`);
+  }
+
+  const landingHtml = await (await fetch(`${localOrigin}/`)).text();
+  assert.match(landingHtml, /<div[^>]+class=["']guide-links["'][^>]+role=["']navigation["']/i, 'les guides ne doivent pas utiliser la navigation fixe du header');
+  assert.doesNotMatch(landingHtml, /<nav[^>]+class=["']guide-links["']/i, 'le bloc guides risque de recouvrir le hero');
+
+  const contentI18nResponse = await fetch(`${localOrigin}/content-i18n.js`);
+  assert.equal(contentI18nResponse.status, 200, 'script multilingue des pages absent');
+  const contentI18n = await contentI18nResponse.text();
+  for (const language of ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar']) {
+    assert.match(contentI18n, new RegExp(`\\n\\s{4}${language}: \\{`), `contenu manquant pour la langue ${language}`);
   }
 
   const sitemapResponse = await fetch(`${localOrigin}/sitemap.xml`);

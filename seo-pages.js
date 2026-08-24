@@ -347,8 +347,8 @@ function renderSeoPage(page) {
   const canonical = `${SITE_ORIGIN}${page.path}`;
   const steps = page.steps?.length ? `
     <section class="content-section" aria-labelledby="steps-title">
-      <p class="section-kicker">En trois étapes</p>
-      <h2 id="steps-title">Comment faire</h2>
+      <p class="section-kicker" data-content-i18n="threeSteps">En trois étapes</p>
+      <h2 id="steps-title" data-content-i18n="howTo">Comment faire</h2>
       <ol class="steps">
         ${page.steps.map(([title, text], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></div></li>`).join('')}
       </ol>
@@ -364,7 +364,7 @@ function renderSeoPage(page) {
 
   const faq = page.faq?.length ? `
     <section class="content-section" aria-labelledby="faq-title">
-      <h2 id="faq-title">Questions fréquentes</h2>
+      <h2 id="faq-title" data-content-i18n="faq">Questions fréquentes</h2>
       <div class="faq-list">
         ${page.faq.map(([question, answer]) => `<details><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}
       </div>
@@ -372,9 +372,9 @@ function renderSeoPage(page) {
 
   const related = page.related?.length ? `
     <aside class="related" aria-labelledby="related-title">
-      <h2 id="related-title">À consulter aussi</h2>
+      <h2 id="related-title" data-content-i18n="related">À consulter aussi</h2>
       <div class="related-grid">
-        ${page.related.map(pathname => `<a href="${pathname}">${escapeHtml(pageLabel(pathname))}<span>Lire →</span></a>`).join('')}
+        ${page.related.map(pathname => `<a href="${pathname}" data-related-path="${pathname}">${escapeHtml(pageLabel(pathname))}<span data-content-i18n="read">Lire →</span></a>`).join('')}
       </div>
     </aside>` : '';
 
@@ -409,37 +409,41 @@ function renderSeoPage(page) {
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
   <script type="application/ld+json">${renderJsonLd(page)}</script>
+  <script src="/i18n.js" defer></script>
+  <script src="/content-i18n.js" defer></script>
 </head>
-<body>
-  <a class="skip-link" href="#contenu">Aller au contenu</a>
+<body data-page-path="${page.path}" data-page-kind="${page.kind}">
+  <a class="skip-link" href="#contenu" data-content-i18n="skip">Aller au contenu</a>
   <header class="site-header">
     <nav aria-label="Navigation principale">
       <a class="brand" href="/" aria-label="Sendlyy — Accueil"><span aria-hidden="true">📡</span> Send<span>lyy</span></a>
       <div class="nav-links">
-        <a href="/aide">Aide</a>
-        <a href="/a-propos">À propos</a>
-        <a class="button small" href="/app">Lancer Sendlyy</a>
+        <a href="/aide" data-content-i18n="help">Aide</a>
+        <a href="/a-propos" data-content-i18n="about">À propos</a>
+        <label class="language-control"><span class="sr-only" data-content-i18n="language">Langue</span><select id="content-language" aria-label="Choisir la langue"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="it">Italiano</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ar">العربية</option></select></label>
+        <a class="button small" href="/app" data-content-i18n="launch">Lancer Sendlyy</a>
       </div>
     </nav>
   </header>
   <main id="contenu">
     <div class="page-shell">
-      <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a><span aria-hidden="true">/</span><span>${escapeHtml(page.title)}</span></nav>
+      <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/" data-content-i18n="home">Accueil</a><span aria-hidden="true">/</span><span id="breadcrumb-title">${escapeHtml(page.title)}</span></nav>
       <header class="page-hero">
-        <p class="eyebrow">${escapeHtml(page.eyebrow)}</p>
-        <h1>${escapeHtml(page.heading)}</h1>
-        <p class="lead">${escapeHtml(page.lead)}</p>
-        <div class="hero-actions"><a class="button" href="/app">Commencer un transfert →</a><a class="text-link" href="/aide">Besoin d’aide ?</a></div>
+        <p class="eyebrow" id="page-eyebrow">${escapeHtml(page.eyebrow)}</p>
+        <h1 id="page-title">${escapeHtml(page.heading)}</h1>
+        <p class="lead" id="page-lead">${escapeHtml(page.lead)}</p>
+        <div class="hero-actions"><a class="button" href="/app" data-content-i18n="start">Commencer un transfert →</a><a class="text-link" href="/aide" data-content-i18n="needHelp">Besoin d’aide ?</a></div>
       </header>
       <div class="article-layout">
-        <article>${steps}${sections}${faq}</article>
+        <article id="source-article">${steps}${sections}${faq}</article>
+        <article id="localized-article" hidden></article>
       </div>
       ${related}
-      <section class="final-cta" aria-labelledby="cta-title"><p>Sans compte · Sans stockage cloud Sendlyy · Dans le navigateur</p><h2 id="cta-title">Prêt à transférer vos fichiers ?</h2><a class="button" href="/app">Ouvrir Sendlyy →</a></section>
+      <section class="final-cta" aria-labelledby="cta-title"><p data-content-i18n="promise">Sans compte · Sans stockage cloud Sendlyy · Dans le navigateur</p><h2 id="cta-title" data-content-i18n="ready">Prêt à transférer vos fichiers ?</h2><a class="button" href="/app" data-content-i18n="open">Ouvrir Sendlyy →</a></section>
     </div>
   </main>
   <footer class="site-footer">
-    <div><span>© 2026 Sendlyy</span><nav aria-label="Navigation secondaire"><a href="/a-propos">À propos</a><a href="/aide">Aide</a><a href="/privacy">Confidentialité</a><a href="/terms">Conditions</a><a href="/contact">Contact</a></nav></div>
+    <div><span data-content-i18n="rights">© 2026 Sendlyy</span><nav aria-label="Navigation secondaire"><a href="/a-propos" data-content-i18n="about">À propos</a><a href="/aide" data-content-i18n="help">Aide</a><a href="/privacy" data-content-i18n="privacy">Confidentialité</a><a href="/terms" data-content-i18n="terms">Conditions</a><a href="/contact" data-content-i18n="contact">Contact</a></nav></div>
   </footer>
 </body>
 </html>`;
