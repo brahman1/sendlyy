@@ -10,7 +10,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: DOMAIN
-        value: https://sendlyy.onrender.com
+        value: https://sendlyy.net
     headers:
       - path: /*
         name: X-Frame-Options

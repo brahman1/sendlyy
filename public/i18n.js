@@ -1330,34 +1330,8 @@ function changeLang(code) {
   if (typeof applyI18n === 'function') applyI18n();
 }
 
-// Background IP Geolocation auto-detection
-async function autoDetectGeoIpLang(onDetect) {
-  if (localStorage.getItem('sendlyy_lang')) return;
-  try {
-    const res  = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(3000) });
-    const data = await res.json();
-    const country = (data.country_code || '').toUpperCase();
-    const langMap = {
-      FR: 'fr', BE: 'fr', CH: 'fr', MA: 'fr', DZ: 'fr', TN: 'fr', SN: 'fr', CI: 'fr',
-      ES: 'es', MX: 'es', AR: 'es', CO: 'es', CL: 'es', PE: 'es',
-      DE: 'de', AT: 'de',
-      IT: 'it',
-      PT: 'pt', BR: 'pt',
-      CN: 'zh', TW: 'zh', HK: 'zh',
-      JP: 'ja',
-      SA: 'ar', AE: 'ar', EG: 'ar', QA: 'ar', KW: 'ar', JO: 'ar', LB: 'ar'
-    };
-    const detected = langMap[country];
-    if (detected && I18N[detected] && detected !== detectLang()) {
-      setLang(detected);
-      if (typeof onDetect === 'function') onDetect(detected);
-    }
-  } catch {}
-}
-
 window.I18N               = I18N;
 window.detectLang        = detectLang;
 window.setLang           = setLang;
 window.changeLang        = changeLang;
 window.t                 = t;
-window.autoDetectGeoIpLang = autoDetectGeoIpLang;

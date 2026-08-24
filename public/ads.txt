@@ -1,3 +1,2 @@
-# Google AdSense ads.txt for Sendlyy
-# Remplacez pub-0000000000000000 par votre véritable ID d'éditeur Google AdSense
-google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Aucun vendeur publicitaire n'est autorisé actuellement.
+# Ajouter ici la ligne fournie par AdSense uniquement après activation du compte.

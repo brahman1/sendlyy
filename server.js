@@ -2,23 +2,25 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const http = require('http');
 const path = require('path');
-const crypto = require('crypto');
+const { SITE_ORIGIN, SEO_PAGES, renderSeoPage, renderNotFound } = require('./seo-pages');
 
 const app    = express();
 const server = http.createServer(app);
 const wss    = new WebSocketServer({ server });
 
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
 const PORT   = process.env.PORT   || 3000;
 
 function getCanonicalHost(req) {
+  if (process.env.NODE_ENV === 'production') return SITE_ORIGIN;
+  if (process.env.DOMAIN) return process.env.DOMAIN.replace(/\/+$/, '');
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host  = req.headers['x-forwarded-host']  || req.get('host');
   if (host && !host.includes('localhost')) {
     return `${proto}://${host}`;
   }
-  if (process.env.DOMAIN) return process.env.DOMAIN.replace(/\/+$/, '');
   return `http://localhost:${PORT}`;
 }
 
@@ -52,22 +54,51 @@ setInterval(cleanupRooms, 60_000);
 // ── Page routes ───────────────────────────────────────────────────────────────
 const pub = (f) => path.join(__dirname, 'public', f);
 
-app.get('/',        (_req, res) => res.sendFile(pub('landing.html')));
-app.get('/app',     (_req, res) => res.sendFile(pub('app.html')));
-app.get('/privacy', (_req, res) => res.sendFile(pub('privacy.html')));
-app.get('/terms', (_req, res) => res.sendFile(pub('terms.html')));
-app.get('/contact', (_req, res) => res.sendFile(pub('contact.html')));
+// Une seule forme d'URL est indexable : sans slash final et sans nom de fichier.
+app.use((req, res, next) => {
+  if (req.path === '/' && typeof req.query.lang === 'string') {
+    const params = new URLSearchParams(req.query);
+    params.delete('lang');
+    const remainingQuery = params.toString();
+    return res.redirect(301, remainingQuery ? `/?${remainingQuery}` : '/');
+  }
+  if ((req.method === 'GET' || req.method === 'HEAD') && req.path.length > 1 && req.path.endsWith('/')) {
+    const cleanPath = req.path.replace(/\/+$/, '');
+    const query = req.originalUrl.slice(req.path.length);
+    return res.redirect(301, `${cleanPath}${query}`);
+  }
+  next();
+});
 
-// Routes SEO ciblées (redirigent vers la landing page tout en captant les requêtes exactes)
-app.get('/transfert-fichier-iphone-vers-pc', (_req, res) => res.sendFile(pub('landing.html')));
-app.get('/transfert-photo-iphone-pc',        (_req, res) => res.sendFile(pub('landing.html')));
-app.get('/transfert-fichier-android-pc',     (_req, res) => res.sendFile(pub('landing.html')));
-app.get('/alternative-airdrop-windows',      (_req, res) => res.sendFile(pub('landing.html')));
+const legacyHtmlRoutes = {
+  '/landing.html': '/',
+  '/privacy.html': '/privacy',
+  '/terms.html': '/terms',
+  '/contact.html': '/contact',
+  '/app.html': '/app',
+  '/sender.html': '/'
+};
+for (const [oldPath, newPath] of Object.entries(legacyHtmlRoutes)) {
+  app.get(oldPath, (_req, res) => res.redirect(301, newPath));
+}
+
+app.get('/',        (_req, res) => res.sendFile(pub('landing.html')));
+app.get('/app',     (_req, res) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  res.sendFile(pub('app.html'));
+});
+
+for (const [pagePath, page] of SEO_PAGES) {
+  app.get(pagePath, (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.type('html').send(renderSeoPage(page));
+  });
+}
 
 app.get('/robots.txt', (req, res) => {
   const host = getCanonicalHost(req);
   res.type('text/plain').send(
-    `User-agent: *\nAllow: /\nDisallow: /s/\nDisallow: /api/\nSitemap: ${host}/sitemap.xml`
+    `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${host}/sitemap.xml`
   );
 });
 
@@ -76,45 +107,27 @@ app.get('/ads.txt', (_req, res) => {
 });
 
 app.get('/sitemap.xml', (req, res) => {
-  const host  = getCanonicalHost(req);
-  const langs = ['fr','en','es','de','pt','it','zh','ja','ar'];
-  const today = new Date().toISOString().split('T')[0];
-  const hreflangs = langs.map(l => `
-    <xhtml:link rel="alternate" hreflang="${l}" href="${host}/?lang=${l}"/>`).join('');
-
-  const seoUrls = [
-    '/transfert-fichier-iphone-vers-pc',
-    '/transfert-photo-iphone-pc',
-    '/transfert-fichier-android-pc',
-    '/alternative-airdrop-windows',
-      '/privacy',
-      '/terms',
-      '/contact'
-  ].map(p => `
-  <url>
-    <loc>${host}${p}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>`).join('');
+  const host = getCanonicalHost(req);
+  const canonicalPaths = ['/', ...SEO_PAGES.keys()];
+  const urls = canonicalPaths.map(pagePath => `  <url><loc>${host}${pagePath}</loc></url>`).join('\n');
 
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>${host}/</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>${hreflangs}
-  </url>${seoUrls}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls}
 </urlset>`);
 });
 
 // ── Static files ──────────────────────────────────────────────────────────────
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 // ── REST API ──────────────────────────────────────────────────────────────────
 app.get('/api/room/new', (req, res) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow');
   const id   = createRoom();
   const host = getCanonicalHost(req);
   const url  = `${host}/s/${id}`;
@@ -123,12 +136,23 @@ app.get('/api/room/new', (req, res) => {
 });
 
 app.get('/s/:roomId', (req, res) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow');
   const roomId = req.params.roomId;
   const room   = getRoom(roomId);
   if (!room) {
     return res.redirect('/?expired=1');
   }
   res.sendFile(path.join(__dirname, 'public', 'sender.html'));
+});
+
+app.use('/api', (_req, res) => {
+  res.set('X-Robots-Tag', 'noindex');
+  res.status(404).json({ error: 'not-found' });
+});
+
+app.use((_req, res) => {
+  res.set('X-Robots-Tag', 'noindex, follow');
+  res.status(404).type('html').send(renderNotFound());
 });
 
 // ── WebSocket signaling with Heartbeat & Mobile Disconnect Grace Period ─────────

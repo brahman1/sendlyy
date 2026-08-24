@@ -9,7 +9,7 @@
 
 ## ✨ Fonctionnement
 
-1. Ouvrez `https://sendlyy.app/app` sur votre ordinateur
+1. Ouvrez `https://sendlyy.net/app` sur votre ordinateur
 2. Scannez le QR Code avec votre téléphone
 3. Choisissez un fichier et **glissez vers le haut**
 4. Le fichier apparaît instantanément sur l'ordinateur
@@ -37,7 +37,7 @@ git push -u origin main
 3. Render détecte automatiquement le `render.yaml`
 4. Ajoutez la variable d'environnement :
    ```
-   DOMAIN=https://sendlyy.onrender.com
+   DOMAIN=https://sendlyy.net
    ```
    (remplacez par votre vraie URL Render, ou votre domaine custom)
 5. Cliquez **Deploy**
@@ -67,28 +67,21 @@ sendlyy/
     ├── landing.html    # Page d'accueil SEO (/)
     ├── app.html        # Interface ordinateur (/app)
     ├── sender.html     # Interface téléphone (/s/:roomId)
-    ├── privacy.html    # Politique de confidentialité (/privacy)
-    ├── i18n.js         # Traductions 9 langues & auto-détection GeoIP
-    ├── ads.txt         # Validation Google AdSense
+    ├── i18n.js         # Traductions 9 langues, sans géolocalisation IP
+    ├── content.css     # Styles des guides et pages de confiance
+    ├── ads.txt         # Vendeurs publicitaires autorisés (vide par défaut)
     └── og-image.png    # Image Open Graph (réseaux sociaux)
+├── seo-pages.js        # Contenu SSR des guides, pages légales et d'aide
+└── scripts/seo-check.js # Contrôles automatisés des signaux SEO
 ```
 
 ---
 
-## 🌍 Langues supportées & Détection automatique GeoIP
+## 🌍 Langues supportées
 
 🇫🇷 Français · 🇬🇧 English · 🇪🇸 Español · 🇩🇪 Deutsch · 🇧🇷 Português · 🇮🇹 Italiano · 🇨🇳 中文 · 🇯🇵 日本語 · 🇸🇦 العربية
 
-*La langue de Sendlyy s'adapte automatiquement à la localisation (IP & fuseau horaire) de l'utilisateur dès sa première visite.*
-
----
-
-## 💰 Monétisation (Google AdSense)
-
-Sendlyy intègre des emplacements publicitaires stratégiquement placés sans détériorer l'expérience utilisateur :
-
-1. **Fichier `public/ads.txt`** : Éditez ce fichier et remplacez `pub-0000000000000000` par votre propre Publisher ID Google AdSense.
-2. **Activation du Script AdSense** : Dans les fichiers HTML (`landing.html`, `app.html`, `sender.html`), décommentez la balise `<script>` dans le `<head>` avec votre Publisher ID.
+*La langue de Sendlyy s'adapte aux préférences du navigateur et au fuseau horaire, sans service externe de géolocalisation IP.*
 
 ---
 
@@ -96,8 +89,12 @@ Sendlyy intègre des emplacements publicitaires stratégiquement placés sans d�
 
 - **Aucun fichier** ne transite par le serveur
 - **Chiffrement E2E** WebRTC (DTLS/SRTP)
-- **Aucune donnée personnelle** collectée
-- **Sessions éphémères** : auto-détruites après 10 minutes
+- **Aucun compte** requis
+- **Sessions éphémères** : nettoyage automatique après 15 minutes
+
+## 🔎 Référencement Google
+
+Exécutez `npm run check:seo` avant chaque déploiement, puis suivez la procédure de `GOOGLE_SEARCH_CONSOLE.md` après la mise en ligne.
 
 ---
 

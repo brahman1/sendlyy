@@ -4,7 +4,9 @@
   "description": "Sendlyy — Transfert instantané de fichiers téléphone → PC, sans cloud",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node scripts/seo-check.js",
+    "check:seo": "node scripts/seo-check.js"
   },
   "engines": {
     "node": ">=18.0.0"
