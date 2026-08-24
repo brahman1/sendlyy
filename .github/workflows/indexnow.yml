@@ -1,0 +1,33 @@
+name: Notify IndexNow after production deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Wait for the Render deployment
+        shell: bash
+        run: |
+          for attempt in {1..40}; do
+            deployed=$(curl -fsS https://sendlyy.net/api/version | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).commit || ''" || true)
+            if [ "$deployed" = "$GITHUB_SHA" ]; then
+              echo "Production is running $GITHUB_SHA"
+              exit 0
+            fi
+            echo "Waiting for production deployment ($attempt/40)…"
+            sleep 15
+          done
+          echo "Production did not expose the expected commit in time."
+          exit 1
+      - name: Notify IndexNow
+        run: node scripts/notify-indexnow.js

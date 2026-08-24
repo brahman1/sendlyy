@@ -2,7 +2,7 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const http = require('http');
 const path = require('path');
-const { SITE_ORIGIN, SEO_PAGES, renderSeoPage, renderNotFound } = require('./seo-pages');
+const { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, renderSeoPage, renderHomePage, renderNotFound } = require('./seo-pages');
 
 const app    = express();
 const server = http.createServer(app);
@@ -83,6 +83,13 @@ for (const [oldPath, newPath] of Object.entries(legacyHtmlRoutes)) {
 }
 
 app.get('/',        (_req, res) => res.sendFile(pub('landing.html')));
+app.get('/fr',      (_req, res) => res.redirect(301, '/'));
+for (const lang of LANGUAGES.filter(lang => lang !== 'fr')) {
+  app.get(`/${lang}`, (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.type('html').send(renderHomePage(lang));
+  });
+}
 app.get('/app',     (_req, res) => {
   res.set('X-Robots-Tag', 'noindex, nofollow');
   res.sendFile(pub('app.html'));
@@ -93,13 +100,20 @@ for (const [pagePath, page] of SEO_PAGES) {
     res.set('Cache-Control', 'public, max-age=0, must-revalidate');
     res.type('html').send(renderSeoPage(page));
   });
+  app.get(`/fr${pagePath}`, (_req, res) => res.redirect(301, pagePath));
+  for (const lang of LANGUAGES.filter(lang => lang !== 'fr')) {
+    app.get(`/${lang}${pagePath}`, (_req, res) => {
+      res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      res.type('html').send(renderSeoPage(page, lang));
+    });
+  }
 }
 
 app.get('/robots.txt', (req, res) => {
   const host = getCanonicalHost(req);
-  res.type('text/plain').send(
-    `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${host}/sitemap.xml`
-  );
+  const searchBots = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended'];
+  const groups = searchBots.map(bot => `User-agent: ${bot}\nAllow: /\nDisallow: /api/`).join('\n\n');
+  res.type('text/plain').send(`${groups}\n\nUser-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${host}/sitemap.xml\n`);
 });
 
 app.get('/ads.txt', (_req, res) => {
@@ -108,11 +122,14 @@ app.get('/ads.txt', (_req, res) => {
 
 app.get('/sitemap.xml', (req, res) => {
   const host = getCanonicalHost(req);
-  const canonicalPaths = ['/', ...SEO_PAGES.keys()];
-  const urls = canonicalPaths.map(pagePath => `  <url><loc>${host}${pagePath}</loc></url>`).join('\n');
+  const basePaths = ['/', ...SEO_PAGES.keys()];
+  const urls = LANGUAGES.flatMap(lang => basePaths.map(pagePath => {
+    const alternates = LANGUAGES.map(alternateLang => `    <xhtml:link rel="alternate" hreflang="${LANGUAGE_LOCALES[alternateLang]}" href="${host}${localizedPath(pagePath, alternateLang)}"/>`).join('\n');
+    return `  <url>\n    <loc>${host}${localizedPath(pagePath, lang)}</loc>\n${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${host}${localizedPath(pagePath, 'fr')}"/>\n    <lastmod>2026-08-24</lastmod>\n  </url>`;
+  })).join('\n');
 
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls}
 </urlset>`);
 });
@@ -128,6 +145,11 @@ app.use(express.static(path.join(__dirname, 'public'), {
 }));
 
 // ── REST API ──────────────────────────────────────────────────────────────────
+app.get('/api/version', (_req, res) => {
+  res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+  res.json({ commit: process.env.RENDER_GIT_COMMIT || null });
+});
+
 app.get('/api/room/new', (req, res) => {
   res.set('X-Robots-Tag', 'noindex, nofollow');
   const id   = createRoom();

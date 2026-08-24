@@ -1357,8 +1357,14 @@ function changeLang(code) {
   if (typeof applyI18n === 'function') applyI18n();
 }
 
-window.I18N               = I18N;
-window.detectLang        = detectLang;
-window.setLang           = setLang;
-window.changeLang        = changeLang;
-window.t                 = t;
+if (typeof window !== 'undefined') {
+  window.I18N        = I18N;
+  window.detectLang  = detectLang;
+  window.setLang     = setLang;
+  window.changeLang  = changeLang;
+  window.t           = t;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { I18N };
+}

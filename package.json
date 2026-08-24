@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node scripts/seo-check.js",
-    "check:seo": "node scripts/seo-check.js"
+    "check:seo": "node scripts/seo-check.js",
+    "notify:indexnow": "node scripts/notify-indexnow.js",
+    "notify:indexnow:dry": "node scripts/notify-indexnow.js --dry-run"
   },
   "engines": {
     "node": ">=18.0.0"

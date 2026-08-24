@@ -1,6 +1,11 @@
 const SITE_ORIGIN = 'https://sendlyy.net';
 const SITE_NAME = 'Sendlyy';
 const UPDATED_AT = '2026-08-24';
+const { I18N } = require('./public/i18n');
+const { COPY, PAGE_KEYS } = require('./public/content-i18n');
+const LANGUAGES = ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar'];
+const LANGUAGE_NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', pt: 'Português', it: 'Italiano', zh: '中文', ja: '日本語', ar: 'العربية' };
+const LANGUAGE_LOCALES = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', it: 'it-IT', zh: 'zh-CN', ja: 'ja-JP', ar: 'ar' };
 
 const pages = [
   {
@@ -303,6 +308,53 @@ const pages = [
   }
 ];
 
+pages.push(
+  {
+    path: '/transfert-fichier-pc-telephone', kind: 'guide',
+    title: 'Transférer des fichiers PC vers téléphone sans câble',
+    description: 'Envoyez des fichiers d’un PC vers un téléphone Android ou un iPhone avec un QR code, sans câble, compte ni stockage cloud.',
+    eyebrow: 'PC → téléphone', heading: 'Transférer des fichiers d’un PC vers un téléphone',
+    lead: 'Sendlyy connecte le navigateur du PC à celui du téléphone avec un QR code. Vous pouvez ensuite envoyer directement des documents, photos ou archives sans installer d’application.',
+    steps: [['Ouvrir Sendlyy sur le téléphone', 'Lancez la réception dans le navigateur du téléphone afin d’afficher une session temporaire.'], ['Connecter le PC', 'Ouvrez le lien de session ou scannez le QR code avec l’autre appareil.'], ['Choisir les fichiers du PC', 'Sélectionnez les fichiers, envoyez-les puis téléchargez-les sur le téléphone.']],
+    sections: [{ title: 'Compatible avec Android et iPhone', paragraphs: ['Le transfert fonctionne dans un navigateur récent. Le téléphone enregistre chaque fichier selon les règles de téléchargement d’Android ou d’iOS.'] }, { title: 'Préserver la connexion', paragraphs: ['Gardez les deux pages ouvertes et évitez la mise en veille pendant l’envoi. Pour de gros fichiers, utilisez un Wi-Fi stable.'], bullets: ['Aucun compte', 'Pas de câble USB', 'Pas de copie dans le cloud Sendlyy'] }],
+    faq: [['Une application mobile est-elle requise ?', 'Non, un navigateur compatible suffit.'], ['Puis-je envoyer plusieurs fichiers ?', 'Oui, sélectionnez plusieurs éléments avant de lancer le transfert.']],
+    related: ['/transfert-fichier-android-pc', '/transfert-fichier-iphone-vers-pc', '/depannage-connexion-webrtc']
+  },
+  {
+    path: '/transfert-fichier-android-iphone', kind: 'guide',
+    title: 'Transférer des fichiers Android vers iPhone',
+    description: 'Transférez directement des fichiers entre Android et iPhone depuis leurs navigateurs, sans compte, câble ou application dédiée.',
+    eyebrow: 'Android ↔ iPhone', heading: 'Transférer des fichiers entre Android et iPhone',
+    lead: 'Sendlyy crée une session temporaire entre les deux navigateurs pour contourner les limites de compatibilité entre Android et iOS.',
+    steps: [['Créer la session sur le téléphone récepteur', 'Ouvrez Sendlyy sur l’appareil qui doit recevoir les fichiers.'], ['Relier le second téléphone', 'Scannez le QR code ou ouvrez le lien de session.'], ['Envoyer et télécharger', 'Choisissez les fichiers puis enregistrez-les sur le téléphone récepteur.']],
+    sections: [{ title: 'Un pont entre iOS et Android', paragraphs: ['La sélection et l’enregistrement des fichiers utilisent les fonctions natives du navigateur de chaque téléphone.'] }, { title: 'Conseils pour les photos et vidéos', paragraphs: ['Gardez l’écran actif, commencez par un petit lot et vérifiez l’espace disponible sur l’appareil récepteur.'] }],
+    faq: [['Le Bluetooth est-il nécessaire ?', 'Non, Sendlyy utilise une connexion WebRTC entre les navigateurs.'], ['Les fichiers sont-ils recompressés ?', 'Non, le fichier sélectionné conserve son format.']],
+    related: ['/transfert-photo-iphone-pc', '/transfert-fichier-android-pc', '/aide']
+  },
+  {
+    path: '/partage-texte-entre-appareils', kind: 'guide',
+    title: 'Partager du texte entre téléphone et PC',
+    description: 'Copiez et partagez rapidement du texte, des liens ou des notes entre un téléphone et un PC avec une session Sendlyy temporaire.',
+    eyebrow: 'Texte entre appareils', heading: 'Partager du texte entre un téléphone et un PC',
+    lead: 'La fonction texte de Sendlyy permet d’envoyer une note ou un lien à l’autre appareil sans se l’envoyer par e-mail ni le publier dans un service cloud.',
+    steps: [['Créer une session', 'Ouvrez Sendlyy sur l’appareil de destination.'], ['Connecter l’autre appareil', 'Utilisez le QR code ou le lien temporaire.'], ['Coller et envoyer le texte', 'Saisissez le texte, envoyez-le puis copiez-le sur l’appareil destinataire.']],
+    sections: [{ title: 'Pour les liens, notes et codes courts', paragraphs: ['Le partage de texte est pratique pour une URL longue, une adresse ou une note que vous souhaitez retrouver immédiatement sur un autre appareil.'] }, { title: 'Ne partagez pas de secret', paragraphs: ['Même si la session est temporaire, évitez d’envoyer des mots de passe, clés privées ou données dont la divulgation serait critique.'] }],
+    faq: [['Le texte est-il conservé ?', 'La fonction est destinée à une session temporaire, pas à l’archivage.'], ['Faut-il créer un compte ?', 'Non.']],
+    related: ['/transfert-fichier-pc-telephone', '/aide', '/privacy']
+  },
+  {
+    path: '/depannage-connexion-webrtc', kind: 'guide',
+    title: 'Dépanner une connexion WebRTC pour un transfert',
+    description: 'Résolvez les problèmes de connexion WebRTC, QR code, VPN, pare-feu ou mise en veille lors d’un transfert de fichiers Sendlyy.',
+    eyebrow: 'Dépannage WebRTC', heading: 'Résoudre un problème de connexion WebRTC',
+    lead: 'Une connexion qui reste en attente provient généralement d’une session expirée, d’un onglet suspendu ou d’un réseau qui filtre les échanges directs.',
+    steps: [['Créer un nouveau QR code', 'Actualisez l’appareil récepteur et utilisez uniquement le nouveau code.'], ['Garder les navigateurs actifs', 'Désactivez temporairement la mise en veille et laissez les deux onglets visibles.'], ['Tester sans filtre réseau', 'Coupez le VPN et essayez un réseau personnel si le pare-feu bloque WebRTC.']],
+    sections: [{ title: 'Vérifier le navigateur', paragraphs: ['Utilisez une version récente de Chrome, Edge ou Safari et autorisez JavaScript.'] }, { title: 'Vérifier le réseau', paragraphs: ['Les réseaux invités, professionnels ou certains VPN peuvent empêcher la négociation WebRTC.'], bullets: ['Réessayer sur un Wi-Fi personnel', 'Désactiver temporairement le VPN', 'Créer une nouvelle session après chaque essai'] }],
+    faq: [['Pourquoi le QR code expire-t-il ?', 'Les sessions sont volontairement temporaires et nettoyées automatiquement.'], ['Pourquoi le transfert s’arrête-t-il quand l’écran se verrouille ?', 'Le système mobile peut suspendre le navigateur en arrière-plan.']],
+    related: ['/aide', '/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone']
+  }
+);
+
 const SEO_PAGES = new Map(pages.map(page => [page.path, page]));
 
 function escapeHtml(value) {
@@ -319,7 +371,7 @@ function pageLabel(pathname) {
   return page ? page.title : 'Sendlyy';
 }
 
-function renderJsonLd(page) {
+function renderJsonLdLegacy(page) {
   const graph = [
     {
       '@type': 'WebPage',
@@ -343,7 +395,7 @@ function renderJsonLd(page) {
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
 }
 
-function renderSeoPage(page) {
+function renderSeoPageLegacy(page) {
   const canonical = `${SITE_ORIGIN}${page.path}`;
   const steps = page.steps?.length ? `
     <section class="content-section" aria-labelledby="steps-title">
@@ -408,7 +460,7 @@ function renderSeoPage(page) {
   <meta name="twitter:description" content="${escapeHtml(page.description)}">
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
-  <script type="application/ld+json">${renderJsonLd(page)}</script>
+  <script type="application/ld+json">${renderJsonLdLegacy(page)}</script>
   <script src="/i18n.js?v=20260824-2" defer></script>
   <script src="/content-i18n.js?v=20260824-2" defer></script>
 </head>
@@ -453,4 +505,121 @@ function renderNotFound() {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow"><title>Page introuvable | Sendlyy</title><link rel="stylesheet" href="/content.css?v=20260824-2"><link rel="icon" href="/favicon.ico"></head><body><main class="not-found"><p class="eyebrow">Erreur 404</p><h1>Cette page n’existe pas</h1><p>Le lien est peut-être ancien ou incomplet.</p><div class="hero-actions"><a class="button" href="/">Retour à l’accueil</a><a class="text-link" href="/aide">Consulter l’aide</a></div></main></body></html>`;
 }
 
-module.exports = { SITE_ORIGIN, SEO_PAGES, renderSeoPage, renderNotFound };
+const NEW_GUIDE_TITLES = {
+  fr: ['Fichiers PC vers téléphone', 'Fichiers Android vers iPhone', 'Partager du texte entre appareils', 'Dépannage de connexion WebRTC'],
+  en: ['PC files to phone', 'Android files to iPhone', 'Share text between devices', 'Troubleshoot a WebRTC connection'],
+  es: ['Archivos de PC a teléfono', 'Archivos de Android a iPhone', 'Compartir texto entre dispositivos', 'Solucionar una conexión WebRTC'],
+  de: ['PC-Dateien aufs Smartphone', 'Android-Dateien aufs iPhone', 'Text zwischen Geräten teilen', 'WebRTC-Verbindung beheben'],
+  pt: ['Arquivos do PC para o celular', 'Arquivos do Android para o iPhone', 'Compartilhar texto entre dispositivos', 'Solucionar conexão WebRTC'],
+  it: ['File dal PC al telefono', 'File da Android a iPhone', 'Condividere testo tra dispositivi', 'Risolvere la connessione WebRTC'],
+  zh: ['将电脑文件传到手机', '将安卓文件传到 iPhone', '在设备间共享文本', '排查 WebRTC 连接问题'],
+  ja: ['PCからスマートフォンへファイル転送', 'AndroidからiPhoneへファイル転送', 'デバイス間でテキスト共有', 'WebRTC接続のトラブルシューティング'],
+  ar: ['نقل ملفات الكمبيوتر إلى الهاتف', 'نقل ملفات Android إلى iPhone', 'مشاركة النص بين الأجهزة', 'استكشاف مشكلات اتصال WebRTC']
+};
+const NEW_GUIDE_PATHS = ['/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone', '/partage-texte-entre-appareils', '/depannage-connexion-webrtc'];
+
+function localizedPath(pathname, lang) {
+  if (lang === 'fr') return pathname;
+  return pathname === '/' ? `/${lang}` : `/${lang}${pathname}`;
+}
+
+function getIndexablePaths() {
+  const basePaths = ['/', ...SEO_PAGES.keys()];
+  return LANGUAGES.flatMap(lang => basePaths.map(pathname => localizedPath(pathname, lang)));
+}
+
+function alternateLinks(pathname) {
+  return `${LANGUAGES.map(lang => `<link rel="alternate" hreflang="${LANGUAGE_LOCALES[lang]}" href="${SITE_ORIGIN}${localizedPath(pathname, lang)}">`).join('\n  ')}\n  <link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}${localizedPath(pathname, 'fr')}">`;
+}
+
+function localizedTitle(page, lang) {
+  if (lang === 'fr') return page.title;
+  const key = PAGE_KEYS[page.path];
+  if (key && I18N[lang]?.[key]) return I18N[lang][key];
+  const index = NEW_GUIDE_PATHS.indexOf(page.path);
+  return index >= 0 ? NEW_GUIDE_TITLES[lang][index] : page.title;
+}
+
+function localizePage(page, lang) {
+  if (lang === 'fr') return page;
+  const i = I18N[lang] || I18N.en;
+  const c = COPY[lang] || COPY.en;
+  const title = localizedTitle(page, lang);
+  let lead = page.kind === 'guide' ? i.guideDesc : page.path === '/aide' ? c.helpLead : page.path === '/a-propos' ? c.aboutLead : page.path === '/privacy' ? i.privacyP2 : page.path === '/terms' ? c.termsLead : c.contactLead;
+  let steps;
+  let sections;
+  let faq;
+  if (page.kind === 'guide') {
+    steps = [1, 2, 3].map(number => [i[`step${number}Title`].replace(/^\d+\.\s*/, ''), i[`step${number}Desc`]]);
+    sections = [
+      { title: i.whyTitle, paragraphs: [i.guideDesc] },
+      { title: i.featureP2p, paragraphs: [i.featureP2pDesc] },
+      { title: i.featureSpeed, paragraphs: [i.featureSpeedDesc] },
+      { title: i.featureZero, paragraphs: [i.featureZeroDesc] }
+    ];
+    faq = (i.faqItems || []).map(item => [item.q, item.a]);
+  } else if (page.path === '/privacy') {
+    sections = Array.from({ length: 6 }, (_, index) => ({ title: i[`privacyH${index + 1}`], paragraphs: [i[`privacyP${index + 1}`]] }));
+    faq = [];
+  } else if (page.path === '/terms') {
+    sections = c.termsItems.map(([sectionTitle, body]) => ({ title: sectionTitle, paragraphs: [body] }));
+    faq = [];
+  } else if (page.path === '/contact') {
+    sections = c.contactItems.map(([sectionTitle, body]) => ({ title: sectionTitle, paragraphs: [body] }));
+    sections.push({ title, paragraphs: [lead], links: [{ label: c.report, href: 'https://github.com/brahman1/droplocal/issues' }] });
+    faq = [];
+  } else {
+    steps = page.path === '/aide' ? [1, 2, 3].map(number => [i[`step${number}Title`].replace(/^\d+\.\s*/, ''), i[`step${number}Desc`]]) : undefined;
+    sections = [{ title: i.whyTitle, paragraphs: [lead] }, { title: i.featureP2p, paragraphs: [i.featureP2pDesc] }, { title: i.featureZero, paragraphs: [i.featureZeroDesc] }];
+    faq = (i.faqItems || []).slice(0, 3).map(item => [item.q, item.a]);
+  }
+  return {
+    ...page, title, heading: title, eyebrow: page.kind === 'guide' ? i.guideLabel.replace(/^\S+\s*/, '') : title,
+    description: `${title}. ${lead} ${i.featureP2pDesc}`,
+    lead, steps, sections, faq
+  };
+}
+
+function renderJsonLd(page, lang) {
+  const url = `${SITE_ORIGIN}${localizedPath(page.path, lang)}`;
+  const home = `${SITE_ORIGIN}${localizedPath('/', lang)}`;
+  const graph = [
+    { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: `${page.title} | ${SITE_NAME}`, description: page.description, inLanguage: LANGUAGE_LOCALES[lang], dateModified: UPDATED_AT, isPartOf: { '@id': `${home}#website` } },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: COPY[lang].home, item: home }, { '@type': 'ListItem', position: 2, name: page.title, item: url }] }
+  ];
+  if (page.kind === 'guide') graph.push({ '@type': 'TechArticle', headline: page.title, description: page.description, dateModified: UPDATED_AT, inLanguage: LANGUAGE_LOCALES[lang], mainEntityOfPage: { '@id': `${url}#webpage` }, author: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN }, publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN } });
+  if (page.faq?.length) graph.push({ '@type': 'FAQPage', mainEntity: page.faq.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) });
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
+}
+
+function renderLanguageOptions(pathname, currentLang) {
+  return LANGUAGES.map(lang => `<option value="${localizedPath(pathname, lang)}"${lang === currentLang ? ' selected' : ''}>${LANGUAGE_NAMES[lang]}</option>`).join('');
+}
+
+function renderSeoPage(page, lang = 'fr') {
+  const p = localizePage(page, lang);
+  const i = I18N[lang] || I18N.en;
+  const c = COPY[lang] || COPY.en;
+  const canonicalPath = localizedPath(page.path, lang);
+  const canonical = `${SITE_ORIGIN}${canonicalPath}`;
+  const homePath = localizedPath('/', lang);
+  const localLink = pathname => localizedPath(pathname, lang);
+  const steps = p.steps?.length ? `<section class="content-section" aria-labelledby="steps-title"><p class="section-kicker">${escapeHtml(c.threeSteps)}</p><h2 id="steps-title">${escapeHtml(c.howTo)}</h2><ol class="steps">${p.steps.map(([title, body], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p></div></li>`).join('')}</ol></section>` : '';
+  const sections = p.sections.map((section, index) => `<section class="content-section" aria-labelledby="section-${index}"><h2 id="section-${index}">${escapeHtml(section.title)}</h2>${section.paragraphs.map(body => `<p>${escapeHtml(body)}</p>`).join('')}${section.bullets?.length ? `<ul class="check-list">${section.bullets.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}${section.links?.length ? `<div class="action-links">${section.links.map(link => `<a class="button secondary" href="${escapeHtml(link.href)}" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`).join('')}</div>` : ''}</section>`).join('');
+  const faq = p.faq?.length ? `<section class="content-section" aria-labelledby="faq-title"><h2 id="faq-title">${escapeHtml(c.faq)}</h2><div class="faq-list">${p.faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</div></section>` : '';
+  const related = p.related?.length ? `<aside class="related" aria-labelledby="related-title"><h2 id="related-title">${escapeHtml(c.related)}</h2><div class="related-grid">${p.related.map(pathname => `<a href="${localLink(pathname)}">${escapeHtml(localizedTitle(SEO_PAGES.get(pathname), lang))}<span>${escapeHtml(c.read)}</span></a>`).join('')}</div></aside>` : '';
+  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.title)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20260824-3"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(p.title)}"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(p.title)}"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="brand" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}"><span aria-hidden="true">📡</span> Send<span>lyy</span></a><div class="nav-links"><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="button small" href="/app">${escapeHtml(c.launch)}</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer"><div><span>${escapeHtml(i.footerRights)}</span><nav aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a></nav></div></footer></body></html>`;
+}
+
+function renderHomePage(lang) {
+  const i = I18N[lang] || I18N.en;
+  const c = COPY[lang] || COPY.en;
+  const pathFor = pathname => localizedPath(pathname, lang);
+  const canonical = `${SITE_ORIGIN}${pathFor('/')}`;
+  const guideCards = [...SEO_PAGES.values()].filter(page => page.kind === 'guide').map(page => `<a class="guide-link" href="${pathFor(page.path)}"><span>${escapeHtml(localizedTitle(page, lang))}</span><span class="guide-arrow">${escapeHtml(c.read)}</span></a>`).join('');
+  const faq = (i.faqItems || []).map(item => `<details><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`).join('');
+  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', '@id': `${canonical}#website`, url: canonical, name: SITE_NAME, inLanguage: LANGUAGE_LOCALES[lang] }, { '@type': 'SoftwareApplication', name: SITE_NAME, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', url: canonical, description: i.heroSub, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }] }).replaceAll('<', '\\u003c');
+  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(i.heroTitle.replace(/<[^>]+>/g, ''))} | Sendlyy</title><meta name="description" content="${escapeHtml(i.heroSub)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large"><link rel="canonical" href="${canonical}">${alternateLinks('/')}<link rel="stylesheet" href="/content.css?v=20260824-3"><link rel="icon" href="/favicon.ico"><meta property="og:title" content="${escapeHtml(i.heroTitle.replace(/<[^>]+>/g, ''))}"><meta property="og:description" content="${escapeHtml(i.heroSub)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${jsonLd}</script></head><body><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="brand" href="${pathFor('/')}"><span aria-hidden="true">📡</span> Send<span>lyy</span></a><div class="nav-links"><a href="${pathFor('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${pathFor('/a-propos')}">${escapeHtml(i.footerAbout)}</a><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" onchange="location.href=this.value">${renderLanguageOptions('/', lang)}</select></div><a class="button small" href="/app">${escapeHtml(c.launch)}</a></div></nav></header><main id="contenu"><div class="page-shell"><header class="page-hero"><p class="eyebrow">${escapeHtml(i.heroBadge)}</p><h1>${i.heroTitle}</h1><p class="lead">${escapeHtml(i.heroSub)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(i.heroCta)} →</a></div></header><section class="content-section"><p class="section-kicker">${escapeHtml(i.guideLabel)}</p><h2>${escapeHtml(i.guideTitle)}</h2><p>${escapeHtml(i.guideDesc)}</p><div class="guide-links" role="navigation">${guideCards}</div></section><section class="content-section"><h2>${escapeHtml(i.howTitle)}</h2><ol class="steps">${[1,2,3].map(n => `<li><span>${n}</span><div><h3>${escapeHtml(i[`step${n}Title`].replace(/^\d+\.\s*/, ''))}</h3><p>${escapeHtml(i[`step${n}Desc`])}</p></div></li>`).join('')}</ol></section><section class="content-section"><h2>${escapeHtml(i.faqTitle)}</h2><div class="faq-list">${faq}</div></section><section class="final-cta"><h2>${escapeHtml(i.ctaTitle)}</h2><p>${escapeHtml(i.ctaSub)}</p><a class="button" href="/app">${escapeHtml(i.ctaBtn)}</a></section></div></main><footer class="site-footer"><div><span>${escapeHtml(i.footerRights)}</span><nav><a href="${pathFor('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${pathFor('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${pathFor('/contact')}">${escapeHtml(i.footerContact)}</a></nav></div></footer></body></html>`;
+}
+
+module.exports = { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths, renderSeoPage, renderHomePage, renderNotFound };

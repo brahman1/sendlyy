@@ -232,6 +232,11 @@ h1 {
 .related-grid a:hover { transform: translateY(-3px); border-color: rgba(117, 108, 255, .4); }
 .related-grid span { color: var(--accent-2); font-size: .8rem; }
 
+.guide-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.guide-link { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 17px 18px; border: 1px solid var(--border); border-radius: 13px; color: #e8edf5; background: rgba(17, 17, 29, .8); font-size: .9rem; font-weight: 700; text-decoration: none; transition: transform .2s, border-color .2s, background .2s; }
+.guide-link:hover { transform: translateY(-2px); border-color: rgba(117, 108, 255, .42); background: rgba(117, 108, 255, .08); }
+.guide-arrow { flex: 0 0 auto; color: var(--accent-2); font-size: .78rem; }
+
 .final-cta { margin-top: 80px; padding: clamp(32px, 7vw, 60px); border: 1px solid rgba(117, 108, 255, .28); border-radius: 24px; text-align: center; background: radial-gradient(circle at 50% 0%, rgba(117, 108, 255, .2), transparent 65%), var(--surface); }
 .final-cta p { margin: 0 0 10px; color: var(--muted); font-size: .82rem; }
 .final-cta .button { margin-top: 12px; }
@@ -252,7 +257,7 @@ h1 {
   .language-control select { width: 108px; }
   .button.small { padding: 8px 10px; font-size: .72rem; }
   .page-hero { padding: 58px 0 48px; }
-  .check-list, .related-grid { grid-template-columns: 1fr; }
+  .check-list, .related-grid, .guide-links { grid-template-columns: 1fr; }
   .related-grid a { min-height: 118px; }
   .site-footer > div { align-items: flex-start; flex-direction: column; padding: 28px 0; }
   .site-footer nav { justify-content: flex-start; }

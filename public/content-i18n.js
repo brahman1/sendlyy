@@ -106,6 +106,11 @@
     '/contact': 'footerContact'
   };
 
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { COPY, PAGE_KEYS };
+    return;
+  }
+
   const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const section = (title, body) => `<section class="content-section"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(body)}</p></section>`;
 
