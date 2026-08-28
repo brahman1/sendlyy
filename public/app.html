@@ -431,7 +431,7 @@
     if (wsConnecting) return;
     wsConnecting = true;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}`);
+    ws = new WebSocket(`${proto}://${location.host}/api/room/${roomId}/websocket`);
 
     ws.onopen = () => {
       wsConnecting = false;

@@ -524,8 +524,12 @@ function localizedPath(pathname, lang) {
 }
 
 function getIndexablePaths() {
-  const basePaths = ['/', ...SEO_PAGES.keys()];
+  const basePaths = getIndexableBasePaths();
   return LANGUAGES.flatMap(lang => basePaths.map(pathname => localizedPath(pathname, lang)));
+}
+
+function getIndexableBasePaths() {
+  return ['/', ...SEO_PAGES.keys()];
 }
 
 function alternateLinks(pathname) {
@@ -622,4 +626,4 @@ function renderHomePage(lang) {
   return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(i.heroTitle.replace(/<[^>]+>/g, ''))} | Sendlyy</title><meta name="description" content="${escapeHtml(i.heroSub)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large"><link rel="canonical" href="${canonical}">${alternateLinks('/')}<link rel="stylesheet" href="/content.css?v=20260824-3"><link rel="icon" href="/favicon.ico"><meta property="og:title" content="${escapeHtml(i.heroTitle.replace(/<[^>]+>/g, ''))}"><meta property="og:description" content="${escapeHtml(i.heroSub)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${jsonLd}</script></head><body><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="brand" href="${pathFor('/')}"><span aria-hidden="true">📡</span> Send<span>lyy</span></a><div class="nav-links"><a href="${pathFor('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${pathFor('/a-propos')}">${escapeHtml(i.footerAbout)}</a><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" onchange="location.href=this.value">${renderLanguageOptions('/', lang)}</select></div><a class="button small" href="/app">${escapeHtml(c.launch)}</a></div></nav></header><main id="contenu"><div class="page-shell"><header class="page-hero"><p class="eyebrow">${escapeHtml(i.heroBadge)}</p><h1>${i.heroTitle}</h1><p class="lead">${escapeHtml(i.heroSub)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(i.heroCta)} →</a></div></header><section class="content-section"><p class="section-kicker">${escapeHtml(i.guideLabel)}</p><h2>${escapeHtml(i.guideTitle)}</h2><p>${escapeHtml(i.guideDesc)}</p><div class="guide-links" role="navigation">${guideCards}</div></section><section class="content-section"><h2>${escapeHtml(i.howTitle)}</h2><ol class="steps">${[1,2,3].map(n => `<li><span>${n}</span><div><h3>${escapeHtml(i[`step${n}Title`].replace(/^\d+\.\s*/, ''))}</h3><p>${escapeHtml(i[`step${n}Desc`])}</p></div></li>`).join('')}</ol></section><section class="content-section"><h2>${escapeHtml(i.faqTitle)}</h2><div class="faq-list">${faq}</div></section><section class="final-cta"><h2>${escapeHtml(i.ctaTitle)}</h2><p>${escapeHtml(i.ctaSub)}</p><a class="button" href="/app">${escapeHtml(i.ctaBtn)}</a></section></div></main><footer class="site-footer"><div><span>${escapeHtml(i.footerRights)}</span><nav><a href="${pathFor('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${pathFor('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${pathFor('/contact')}">${escapeHtml(i.footerContact)}</a></nav></div></footer></body></html>`;
 }
 
-module.exports = { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths, renderSeoPage, renderHomePage, renderNotFound };
+module.exports = { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexableBasePaths, getIndexablePaths, renderSeoPage, renderHomePage, renderNotFound };

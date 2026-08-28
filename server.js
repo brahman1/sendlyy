@@ -195,10 +195,10 @@ const pingInterval = setInterval(() => {
 
 wss.on('close', () => clearInterval(pingInterval));
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, request) => {
   ws.isAlive = true;
   let myRole   = null;
-  let myRoomId = null;
+  let myRoomId = request.url?.match(/^\/api\/room\/(\d{6})\/websocket(?:\?|$)/)?.[1] || null;
 
   ws.on('pong', () => { ws.isAlive = true; });
 

@@ -18,29 +18,24 @@ Le transfert est **100% P2P via WebRTC** — aucun fichier ne passe par le serve
 
 ---
 
-## 🚀 Déploiement en ligne (Render.com)
+## 🚀 Production Cloudflare Workers
 
-### 1. Dépôt GitHub
+La production repose uniquement sur Cloudflare :
+
+- **Workers Static Assets** sert l’interface et les 126 pages HTML pré-rendues ;
+- **Durable Objects** isole les sessions temporaires et relaie la signalisation WebSocket ;
+- les fichiers restent transférés directement entre les navigateurs avec WebRTC ;
+- aucune requête de production ne dépend de Render.
+
+Premier déploiement :
 
 ```bash
-git init
-git add .
-git commit -m "init Sendlyy"
-git remote add origin https://github.com/brahman1/droplocal.git
-git push -u origin main
+npm install
+npx wrangler login
+npm run deploy:cloudflare
 ```
 
-### 2. Déployer sur Render.com
-
-1. Allez sur [render.com](https://render.com) → **New → Web Service**
-2. Connectez votre repo GitHub
-3. Render détecte automatiquement le `render.yaml`
-4. Ajoutez la variable d'environnement :
-   ```
-   DOMAIN=https://sendlyy.net
-   ```
-   (remplacez par votre vraie URL Render, ou votre domaine custom)
-5. Cliquez **Deploy**
+Ajoutez ensuite `sendlyy.net` et `www.sendlyy.net` dans **Workers & Pages → sendlyy → Settings → Domains & Routes**. Ne retirez les anciens enregistrements Render qu’après avoir contrôlé le domaine Cloudflare. La procédure complète se trouve dans [`CLOUDFLARE_DEPLOYMENT.md`](CLOUDFLARE_DEPLOYMENT.md).
 
 ---
 
@@ -52,6 +47,12 @@ node server.js
 # Ouvrez http://localhost:3000
 ```
 
+Pour reproduire exactement l’environnement Cloudflare :
+
+```bash
+npm run dev:cloudflare
+```
+
 ---
 
 ## 📁 Structure du projet
@@ -60,7 +61,8 @@ node server.js
 sendlyy/
 ├── server.js           # Serveur Express + signaling WebSocket
 ├── package.json
-├── render.yaml         # Configuration déploiement Render.com
+├── wrangler.jsonc      # Configuration Workers, assets et Durable Objects
+├── worker/index.js     # Routes Cloudflare et signalisation WebSocket
 ├── .env.example        # Template variables d'environnement
 ├── .gitignore
 └── public/
@@ -72,7 +74,9 @@ sendlyy/
     ├── ads.txt         # Vendeurs publicitaires autorisés (vide par défaut)
     └── og-image.png    # Image Open Graph (réseaux sociaux)
 ├── seo-pages.js        # Contenu SSR des guides, pages légales et d'aide
-└── scripts/seo-check.js # Contrôles automatisés des signaux SEO
+├── scripts/build-cloudflare.js # Pré-rendu du site pour Workers
+├── scripts/cloudflare-check.js # Test local Worker + WebSockets
+└── scripts/seo-check.js        # Contrôles automatisés des signaux SEO
 ```
 
 ---
