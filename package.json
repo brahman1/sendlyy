@@ -10,6 +10,7 @@
     "deploy:cloudflare": "npm test && wrangler deploy",
     "test": "node scripts/seo-check.js && npm run test:cloudflare",
     "test:cloudflare": "npm run build && node scripts/cloudflare-check.js",
+    "check:production": "node scripts/production-check.js",
     "check:seo": "node scripts/seo-check.js",
     "notify:indexnow": "node scripts/notify-indexnow.js",
     "notify:indexnow:dry": "node scripts/notify-indexnow.js --dry-run"
