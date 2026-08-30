@@ -65,7 +65,12 @@ async function run() {
   assert.match(newRoom.headers.get('x-robots-tag') || '', /noindex/);
   const { roomId, senderUrl } = await newRoom.json();
   assert.match(roomId, /^\d{6}$/);
-  assert.equal(senderUrl, `${origin}/s/${roomId}`);
+  // Wrangler can preserve the configured custom-domain hostname in local mode.
+  // Both URLs point to the same room contract; production must keep the public URL.
+  assert.ok(
+    senderUrl === `${origin}/s/${roomId}` || senderUrl === `https://sendlyy.net/s/${roomId}`,
+    `Unexpected sender URL: ${senderUrl}`
+  );
   assert.equal((await fetch(`${origin}/s/${roomId}`)).status, 200);
 
   const receiver = await connect(roomId, 'receiver');

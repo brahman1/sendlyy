@@ -8,9 +8,10 @@ import {
   CapacitorBarcodeScannerScanOrientation,
   CapacitorBarcodeScannerTypeHint,
 } from '@capacitor/barcode-scanner';
-import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
+import { applyStaticTranslations, detectLanguage, setLanguage, translate } from './i18n.js';
 
 const API_ORIGIN = Capacitor.isNativePlatform() ? 'https://sendlyy.net' : '';
 const WS_ORIGIN = Capacitor.isNativePlatform()
@@ -39,6 +40,11 @@ const sendProgressWrap = document.querySelector('#send-progress-wrap');
 const sendProgress = document.querySelector('#send-progress');
 const sendProgressLabel = document.querySelector('#send-progress-label');
 const receivedFilesList = document.querySelector('#received-files');
+const languageSelect = document.querySelector('#language-select');
+const textInput = document.querySelector('#text-input');
+const sensitiveText = document.querySelector('#sensitive-text');
+const addTextButton = document.querySelector('#add-text');
+const saveAllButton = document.querySelector('#save-all');
 
 let activeScreen = 'home';
 let session = null;
@@ -46,6 +52,25 @@ let selectedFiles = [];
 let toastTimer = null;
 let wakeLock = null;
 let receivedCount = 0;
+let currentLanguage = detectLanguage();
+let receivedItems = [];
+const statusSnapshots = { send: null, receive: null };
+
+function t(key, variables = {}) {
+  return translate(currentLanguage, key, variables);
+}
+
+function applyLanguage(language) {
+  currentLanguage = setLanguage(language);
+  languageSelect.value = currentLanguage;
+  applyStaticTranslations(currentLanguage);
+  document.title = currentLanguage === 'fr' ? 'Sendlyy — Transfert direct' : 'Sendlyy — Direct transfer';
+  Object.entries(statusSnapshots).forEach(([prefix, snapshot]) => {
+    if (snapshot) setStatus(prefix, snapshot.state, snapshot.key, snapshot.variables);
+  });
+  renderSelectedFiles();
+  refreshReceivedTranslations();
+}
 
 function showScreen(name) {
   if (!screens[name]) return;
@@ -57,6 +82,7 @@ function showScreen(name) {
 
 async function goHome() {
   await destroySession();
+  clearReceivedItems();
   selectedFiles = [];
   renderSelectedFiles();
   joinPanel.classList.remove('hidden');
@@ -73,11 +99,12 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
-function setStatus(prefix, state, message) {
+function setStatus(prefix, state, key, variables = {}) {
   const dot = document.querySelector(`#${prefix}-dot`);
   const label = document.querySelector(`#${prefix}-status`);
+  statusSnapshots[prefix] = { state, key, variables };
   dot.className = `status-dot ${state}`;
-  label.textContent = message;
+  label.textContent = t(key, variables);
 }
 
 async function haptic(kind = 'impact') {
@@ -132,19 +159,19 @@ class DirectPeerSession {
 
   connect() {
     if (this.destroyed || this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING) return;
-    this.onState?.('waiting', 'Connexion sécurisée…');
+    this.onState?.('waiting', 'statusSecure');
     this.ws = new WebSocket(`${WS_ORIGIN}/api/room/${this.roomId}/websocket`);
     this.ws.addEventListener('open', () => {
       this.ws.send(JSON.stringify({ type: 'register', role: this.role, roomId: this.roomId }));
       this.pingTimer = setInterval(() => this.sendSignal({ type: 'ping' }), 10_000);
-      this.onState?.('waiting', this.role === 'receiver' ? 'En attente de l’autre appareil…' : 'Recherche de l’autre appareil…');
+      this.onState?.('waiting', this.role === 'receiver' ? 'statusWaitingReceiver' : 'statusWaitingSender');
     });
     this.ws.addEventListener('message', (event) => this.handleSignal(event.data));
-    this.ws.addEventListener('error', () => this.onState?.('error', 'Réseau indisponible'));
+    this.ws.addEventListener('error', () => this.onState?.('error', 'statusNetworkError'));
     this.ws.addEventListener('close', () => {
       clearInterval(this.pingTimer);
       if (this.destroyed) return;
-      if (!this.isReady()) this.onState?.('error', 'Connexion interrompue, nouvelle tentative…');
+      if (!this.isReady()) this.onState?.('error', 'statusRetry');
       this.reconnectTimer = setTimeout(() => this.connect(), 1800);
     });
   }
@@ -159,11 +186,11 @@ class DirectPeerSession {
     if (message.type === 'ping') return this.sendSignal({ type: 'pong' });
     if (message.type === 'pong') return;
     if (message.type === 'error' && message.code === 'room-not-found') {
-      this.onState?.('error', 'Ce code a expiré ou est invalide.');
+      this.onState?.('error', 'statusExpired');
       return;
     }
     if (message.type === 'sender-connected' && this.role === 'receiver') {
-      this.onState?.('waiting', 'Appareil détecté…');
+      this.onState?.('waiting', 'statusDeviceFound');
       await this.prepareReceiver();
       return;
     }
@@ -194,7 +221,7 @@ class DirectPeerSession {
       return;
     }
     if (message.type === 'peer-disconnected' && !this.isReady()) {
-      this.onState?.('waiting', 'L’autre appareil s’est déconnecté.');
+      this.onState?.('waiting', 'statusPeerLeft');
       this.closePeer();
     }
   }
@@ -207,7 +234,7 @@ class DirectPeerSession {
       if (candidate) this.sendSignal({ type: 'ice-candidate', candidate });
     });
     this.pc.addEventListener('connectionstatechange', () => {
-      if (this.pc?.connectionState === 'failed') this.onState?.('error', 'Connexion directe impossible. Essaie le même Wi-Fi.');
+      if (this.pc?.connectionState === 'failed') this.onState?.('error', 'statusDirectFailed');
     });
   }
 
@@ -228,9 +255,9 @@ class DirectPeerSession {
     this.channel = channel;
     channel.binaryType = 'arraybuffer';
     channel.bufferedAmountLowThreshold = 256 * 1024;
-    channel.addEventListener('open', () => this.onState?.('connected', 'Connexion directe établie'));
+    channel.addEventListener('open', () => this.onState?.('connected', 'statusConnected'));
     channel.addEventListener('close', () => {
-      if (!this.destroyed) this.onState?.('waiting', 'Connexion directe fermée');
+      if (!this.destroyed) this.onState?.('waiting', 'statusClosed');
     });
     channel.addEventListener('message', (event) => this.handleData(event.data));
   }
@@ -270,7 +297,7 @@ class DirectPeerSession {
         this.currentSink = null;
         this.currentMeta = null;
         this.currentBytes = 0;
-        this.onFileComplete?.(meta, result);
+        await this.onFileComplete?.(meta, result);
       }
       return;
     }
@@ -283,16 +310,25 @@ class DirectPeerSession {
   }
 
   async sendFiles(files, onProgress) {
-    if (!this.isReady()) throw new Error('La connexion directe n’est pas prête.');
+    if (!this.isReady()) throw new Error(t('notReady'));
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0) || 1;
     let completedBytes = 0;
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
       const id = `${Date.now()}-${index}`;
-      this.channel.send(JSON.stringify({ type: 'file-start', id, name: file.name, size: file.size, mime: file.type || 'application/octet-stream', fileType: file.type || '' }));
+      this.channel.send(JSON.stringify({
+        type: 'file-start',
+        id,
+        name: file.name,
+        size: file.size,
+        mime: file.type || 'application/octet-stream',
+        fileType: file.type || '',
+        kind: file.sendlyyKind || 'file',
+        sensitive: Boolean(file.sendlyySensitive),
+      }));
       let offset = 0;
       while (offset < file.size) {
-        if (!this.isReady()) throw new Error('La connexion a été interrompue.');
+        if (!this.isReady()) throw new Error(t('interrupted'));
         await this.waitForBuffer();
         const end = Math.min(offset + CHUNK_SIZE, file.size);
         const chunk = await file.slice(offset, end).arrayBuffer();
@@ -379,7 +415,7 @@ class ReceivedFileSink {
     }
     await this.writeChain;
     const { uri } = await Filesystem.getUri({ path: this.path, directory: Directory.Cache });
-    return { uri };
+    return { uri, path: this.path };
   }
 }
 
@@ -397,13 +433,15 @@ function arrayBufferToBase64(buffer) {
 }
 
 function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} Ko`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} Mo`;
-  return `${(bytes / 1024 ** 3).toFixed(2)} Go`;
+  const units = currentLanguage === 'fr' ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'];
+  if (bytes < 1024) return `${bytes} ${units[0]}`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} ${units[1]}`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} ${units[2]}`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} ${units[3]}`;
 }
 
 function fileEmoji(type = '', name = '') {
+  if (type.startsWith('text/') || name === 'Texte_Partage.txt') return '📝';
   if (type.startsWith('image/')) return '🖼️';
   if (type.startsWith('video/')) return '🎬';
   if (type.startsWith('audio/')) return '🎵';
@@ -412,27 +450,146 @@ function fileEmoji(type = '', name = '') {
   return '📁';
 }
 
+function isTextTransfer(meta) {
+  return meta.kind === 'text' || meta.name === 'Texte_Partage.txt';
+}
+
+function clearReceivedItems() {
+  receivedItems.forEach((item) => {
+    if (item.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(item.previewUrl);
+  });
+  receivedItems = [];
+  receivedCount = 0;
+  saveAllButton.classList.add('hidden');
+}
+
+async function readReceivedText(result) {
+  if (result.blob) return result.blob.text();
+  const { data } = await Filesystem.readFile({
+    path: result.path,
+    directory: Directory.Cache,
+    encoding: Encoding.UTF8,
+  });
+  return String(data);
+}
+
+function getPreviewUrl(result) {
+  if (result.uri) return Capacitor.convertFileSrc(result.uri);
+  return URL.createObjectURL(result.blob);
+}
+
+function downloadReceivedItem(item) {
+  const temporaryUrl = !item.previewUrl;
+  const url = item.previewUrl || URL.createObjectURL(item.result.blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = item.meta.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  if (temporaryUrl) setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+async function addReceivedPreview(item, row) {
+  const { meta, result } = item;
+  const mime = meta.mime || '';
+  if (isTextTransfer(meta)) {
+    const text = await readReceivedText(result);
+    item.text = text;
+    const preview = document.createElement('div');
+    preview.className = `file-preview text-preview${meta.sensitive ? ' masked' : ''}`;
+    preview.textContent = text;
+    row.append(preview);
+
+    const actions = document.createElement('div');
+    actions.className = 'preview-actions';
+    if (meta.sensitive) {
+      const reveal = document.createElement('button');
+      reveal.className = 'secondary-button preview-toggle';
+      reveal.textContent = t('show');
+      reveal.addEventListener('click', () => {
+        const masked = preview.classList.toggle('masked');
+        reveal.textContent = t(masked ? 'show' : 'hide');
+        reveal.dataset.visible = masked ? 'false' : 'true';
+      });
+      actions.append(reveal);
+    }
+    const copy = document.createElement('button');
+    copy.className = 'secondary-button preview-copy';
+    copy.textContent = t('copy');
+    copy.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(text);
+      await haptic();
+      showToast(t('textCopied'));
+    });
+    actions.append(copy);
+    row.append(actions);
+    return;
+  }
+
+  if (!mime.startsWith('image/') && !mime.startsWith('video/') && !mime.startsWith('audio/')) return;
+  item.previewUrl = getPreviewUrl(result);
+  const preview = document.createElement('div');
+  preview.className = 'file-preview';
+  let media;
+  if (mime.startsWith('image/')) {
+    media = document.createElement('img');
+    media.alt = meta.name;
+  } else if (mime.startsWith('video/')) {
+    media = document.createElement('video');
+    media.controls = true;
+    media.preload = 'metadata';
+  } else {
+    media = document.createElement('audio');
+    media.controls = true;
+    media.preload = 'metadata';
+  }
+  media.src = item.previewUrl;
+  preview.append(media);
+  row.append(preview);
+}
+
+function refreshReceivedTranslations() {
+  const empty = document.querySelector('#received-empty');
+  if (empty) empty.textContent = t('emptyFiles');
+  receivedFilesList.querySelectorAll('.receiving-label').forEach((label) => { label.textContent = t('receiving'); });
+  receivedFilesList.querySelectorAll('.incoming-percent.complete').forEach((label) => { label.textContent = t('complete'); });
+  receivedFilesList.querySelectorAll('.file-action.save').forEach((button) => {
+    button.textContent = Capacitor.isNativePlatform() ? t('save') : t('download');
+  });
+  receivedFilesList.querySelectorAll('.preview-copy').forEach((button) => { button.textContent = t('copy'); });
+  receivedFilesList.querySelectorAll('.preview-toggle').forEach((button) => {
+    button.textContent = t(button.dataset.visible === 'true' ? 'hide' : 'show');
+  });
+  saveAllButton.textContent = Capacitor.isNativePlatform() ? t('saveAll') : t('downloadAll');
+}
+
 function renderSelectedFiles() {
   selectedFilesList.replaceChildren();
   selectedFiles.forEach((file, index) => {
     const row = document.createElement('div');
     row.className = 'file-row';
-    row.innerHTML = `<span class="file-kind">${fileEmoji(file.type, file.name)}</span><span class="file-info"><strong></strong><small>${formatBytes(file.size)}</small></span><button class="file-action remove" aria-label="Retirer">Retirer</button>`;
+    row.innerHTML = `<span class="file-kind">${fileEmoji(file.type, file.name)}</span><span class="file-info"><strong></strong><small>${formatBytes(file.size)}</small></span><button class="file-action remove"></button>`;
     row.querySelector('strong').textContent = file.name;
-    row.querySelector('button').addEventListener('click', () => {
+    const removeButton = row.querySelector('button');
+    removeButton.textContent = t('remove');
+    removeButton.setAttribute('aria-label', t('remove'));
+    removeButton.addEventListener('click', () => {
       selectedFiles.splice(index, 1);
       renderSelectedFiles();
     });
     selectedFilesList.append(row);
   });
   sendButton.disabled = !selectedFiles.length || !session?.isReady();
-  sendButton.textContent = selectedFiles.length ? `Envoyer ${selectedFiles.length} fichier${selectedFiles.length > 1 ? 's' : ''}` : 'Envoyer les fichiers';
+  sendButton.textContent = selectedFiles.length
+    ? t('sendItems', { count: selectedFiles.length, s: selectedFiles.length > 1 ? 's' : '' })
+    : t('sendFiles');
 }
 
 async function joinRoom(candidate) {
   const roomId = extractRoomCode(candidate);
   if (!roomId) {
-    joinError.textContent = 'Saisis un code valide à 6 chiffres.';
+    joinError.textContent = t('invalidCode');
     await haptic('error');
     return;
   }
@@ -441,16 +598,16 @@ async function joinRoom(candidate) {
   joinError.textContent = '';
   joinPanel.classList.add('hidden');
   sendWorkspace.classList.remove('hidden');
-  setStatus('send', 'waiting', 'Connexion à la session…');
+  setStatus('send', 'waiting', 'statusJoining');
   session = new DirectPeerSession({
     role: 'sender',
     roomId,
-    onState: async (state, message) => {
-      setStatus('send', state, message);
+    onState: async (state, key) => {
+      setStatus('send', state, key);
       renderSelectedFiles();
       if (state === 'connected') {
         await haptic('success');
-        showToast('Les deux appareils sont connectés directement.');
+        showToast(t('peersConnected'));
       }
     },
   });
@@ -459,11 +616,11 @@ async function joinRoom(candidate) {
 
 async function startReceiver() {
   await destroySession();
-  receivedCount = 0;
+  clearReceivedItems();
   document.querySelector('#received-count').textContent = '0';
-  receivedFilesList.innerHTML = '<div id="received-empty" class="empty-state">Les fichiers apparaîtront ici.</div>';
+  receivedFilesList.innerHTML = `<div id="received-empty" class="empty-state">${t('emptyFiles')}</div>`;
   document.querySelector('#receive-code').textContent = '••••••';
-  setStatus('receive', 'waiting', 'Création de la session…');
+  setStatus('receive', 'waiting', 'statusCreating');
   showScreen('receive');
   try {
     const { roomId, senderUrl } = await createRoom();
@@ -472,11 +629,11 @@ async function startReceiver() {
     session = new DirectPeerSession({
       role: 'receiver',
       roomId,
-      onState: async (state, message) => {
-        setStatus('receive', state, message);
+      onState: async (state, key) => {
+        setStatus('receive', state, key);
         if (state === 'connected') {
           await haptic('success');
-          showToast('Connexion directe établie.');
+          showToast(t('statusConnected'));
         }
       },
       onFileStart: (meta) => addIncomingFile(meta),
@@ -486,7 +643,7 @@ async function startReceiver() {
     session.connect();
   } catch (error) {
     console.error(error);
-    setStatus('receive', 'error', 'Impossible de créer la session. Vérifie Internet.');
+    setStatus('receive', 'error', 'statusCreateFailed');
   }
 }
 
@@ -495,7 +652,8 @@ function addIncomingFile(meta) {
   const row = document.createElement('div');
   row.className = 'file-row';
   row.dataset.fileId = meta.id;
-  row.innerHTML = `<span class="file-kind">${fileEmoji(meta.mime, meta.name)}</span><span class="file-info"><strong></strong><small><span class="incoming-percent">0 %</span> · ${formatBytes(meta.size)}</small></span><span class="file-action">Réception</span>`;
+  row.innerHTML = `<span class="file-kind">${fileEmoji(meta.mime, meta.name)}</span><span class="file-info"><strong></strong><small><span class="incoming-percent">0 %</span> · ${formatBytes(meta.size)}</small></span><span class="file-action receiving-label"></span>`;
+  row.querySelector('.receiving-label').textContent = t('receiving');
   row.querySelector('strong').textContent = meta.name;
   receivedFilesList.prepend(row);
 }
@@ -509,13 +667,14 @@ function updateIncomingFile(id, progress) {
 async function completeIncomingFile(meta, result) {
   const row = receivedFilesList.querySelector(`[data-file-id="${CSS.escape(String(meta.id))}"]`);
   if (!row) return;
-  row.querySelector('.incoming-percent').textContent = 'Terminé';
+  row.querySelector('.incoming-percent').classList.add('complete');
+  row.querySelector('.incoming-percent').textContent = t('complete');
   const action = row.querySelector('.file-action');
-  action.textContent = Capacitor.isNativePlatform() ? 'Enregistrer' : 'Télécharger';
+  action.textContent = Capacitor.isNativePlatform() ? t('save') : t('download');
   action.classList.add('save');
   action.addEventListener('click', async () => {
     if (result.uri) {
-      await Share.share({ title: meta.name, files: [result.uri], dialogTitle: 'Enregistrer ou partager le fichier' });
+      await Share.share({ title: meta.name, files: [result.uri], dialogTitle: t('shareDialog') });
     } else {
       const url = URL.createObjectURL(result.blob);
       const link = document.createElement('a');
@@ -525,10 +684,18 @@ async function completeIncomingFile(meta, result) {
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
     }
   });
+  const item = { meta, result, previewUrl: null, text: null };
+  receivedItems.push(item);
+  try {
+    await addReceivedPreview(item, row);
+  } catch (error) {
+    console.warn('Preview unavailable', error);
+  }
   receivedCount += 1;
   document.querySelector('#received-count').textContent = String(receivedCount);
+  saveAllButton.classList.toggle('hidden', receivedItems.length === 0);
   await haptic('success');
-  showToast(`${meta.name} a été reçu.`);
+  showToast(t('fileReceived', { name: meta.name }));
 }
 
 async function requestWakeLock() {
@@ -548,6 +715,7 @@ async function destroySession() {
 
 document.querySelector('#start-send').addEventListener('click', () => showScreen('send'));
 document.querySelector('#start-receive').addEventListener('click', startReceiver);
+languageSelect.addEventListener('change', () => applyLanguage(languageSelect.value));
 backButton.addEventListener('click', goHome);
 document.querySelector('.brand').addEventListener('click', (event) => { event.preventDefault(); goHome(); });
 document.querySelector('#join-button').addEventListener('click', () => joinRoom(roomInput.value));
@@ -562,23 +730,42 @@ fileInput.addEventListener('change', () => {
   renderSelectedFiles();
 });
 
+addTextButton.addEventListener('click', async () => {
+  const text = textInput.value.trim();
+  if (!text) {
+    showToast(t('emptyText'));
+    await haptic('error');
+    return;
+  }
+  const sharedText = new File([text], 'Texte_Partage.txt', { type: 'text/plain;charset=utf-8' });
+  Object.defineProperties(sharedText, {
+    sendlyyKind: { value: 'text' },
+    sendlyySensitive: { value: sensitiveText.checked },
+  });
+  selectedFiles.push(sharedText);
+  textInput.value = '';
+  renderSelectedFiles();
+  await haptic();
+  showToast(t('textAdded'));
+});
+
 document.querySelector('#scan-button').addEventListener('click', async () => {
   try {
     await haptic();
     const result = await CapacitorBarcodeScanner.scanBarcode({
       hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
-      scanInstructions: 'Scanne le QR code Sendlyy',
+      scanInstructions: t('scanInstruction'),
       scanButton: false,
       cameraDirection: CapacitorBarcodeScannerCameraDirection.BACK,
       scanOrientation: CapacitorBarcodeScannerScanOrientation.ADAPTIVE,
-      cancelButtonAccessibilityLabel: 'Annuler le scan',
+      cancelButtonAccessibilityLabel: t('cancelScan'),
       android: { scanningLibrary: CapacitorBarcodeScannerAndroidScanningLibrary.MLKIT },
       web: { showCameraSelection: true, scannerFPS: 12 },
     });
     await joinRoom(result.ScanResult);
   } catch (error) {
     if (!String(error).toLowerCase().includes('cancel')) {
-      joinError.textContent = 'Le scanner n’est pas disponible. Saisis le code manuellement.';
+      joinError.textContent = t('scanUnavailable');
     }
   }
 });
@@ -595,14 +782,14 @@ sendButton.addEventListener('click', async () => {
       sendProgressLabel.textContent = `${index + 1}/${count} · ${file.name}`;
     });
     sendProgress.style.width = '100%';
-    sendProgressLabel.textContent = 'Transfert terminé';
+    sendProgressLabel.textContent = t('transferDone');
     selectedFiles = [];
     renderSelectedFiles();
     await haptic('success');
-    showToast('Tous les fichiers ont été envoyés.');
+    showToast(t('allSent'));
   } catch (error) {
     console.error(error);
-    sendProgressLabel.textContent = error.message || 'Le transfert a échoué.';
+    sendProgressLabel.textContent = error.message || t('transferFailed');
     await haptic('error');
   } finally {
     await releaseWakeLock();
@@ -615,7 +802,26 @@ document.querySelector('#copy-code').addEventListener('click', async () => {
   if (!ROOM_PATTERN.test(code)) return;
   await navigator.clipboard.writeText(code);
   await haptic();
-  showToast('Code copié.');
+  showToast(t('codeCopied'));
+});
+
+saveAllButton.addEventListener('click', async () => {
+  if (!receivedItems.length) return;
+  try {
+    if (Capacitor.isNativePlatform()) {
+      await Share.share({
+        title: t('receivedFiles'),
+        files: receivedItems.map((item) => item.result.uri),
+        dialogTitle: t('allShareDialog'),
+      });
+    } else {
+      receivedItems.forEach(downloadReceivedItem);
+    }
+    await haptic();
+  } catch (error) {
+    console.error(error);
+    showToast(t('transferFailed'));
+  }
 });
 
 App.addListener('appUrlOpen', ({ url }) => {
@@ -631,4 +837,5 @@ window.addEventListener('hashchange', () => {
 });
 
 window.addEventListener('beforeunload', () => session?.destroy());
+applyLanguage(currentLanguage);
 showScreen('home');
