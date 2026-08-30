@@ -1,0 +1,13 @@
+{
+  "appId": "net.sendlyy.app",
+  "appName": "Sendlyy",
+  "webDir": "mobile-dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

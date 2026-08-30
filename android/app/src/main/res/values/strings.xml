@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sendlyy</string>
+    <string name="title_activity_main">Sendlyy</string>
+    <string name="package_name">net.sendlyy.app</string>
+    <string name="custom_url_scheme">net.sendlyy.app</string>
+</resources>

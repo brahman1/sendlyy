@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a12" />
+    <meta name="color-scheme" content="dark" />
+    <title>Sendlyy</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button id="back-button" class="icon-button hidden" aria-label="Retour">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+        <a class="brand" href="#home" aria-label="Accueil Sendlyy">
+          <span class="brand-mark"><span></span></span>
+          <strong>Sendlyy</strong>
+        </a>
+        <span id="network-pill" class="network-pill">P2P direct</span>
+      </header>
+
+      <main>
+        <section id="screen-home" class="screen active" aria-labelledby="home-title">
+          <div class="hero">
+            <div class="hero-orbit"><div class="hero-phone">↗</div></div>
+            <p class="eyebrow">SANS CLOUD · SANS COMPTE</p>
+            <h1 id="home-title">Tes fichiers,<br /><span>directement.</span></h1>
+            <p class="subtitle">Transfère des fichiers entre téléphones ou vers un ordinateur. Les fichiers restent entre tes appareils.</p>
+          </div>
+
+          <div class="home-actions">
+            <button id="start-send" class="action-card primary">
+              <span class="action-icon">↑</span>
+              <span><strong>Envoyer</strong><small>Scanner ou saisir un code</small></span>
+              <span class="chevron">›</span>
+            </button>
+            <button id="start-receive" class="action-card">
+              <span class="action-icon">↓</span>
+              <span><strong>Recevoir</strong><small>Créer un QR code temporaire</small></span>
+              <span class="chevron">›</span>
+            </button>
+          </div>
+
+          <div class="privacy-note">
+            <span class="shield">✓</span>
+            <p><strong>Connexion directe uniquement</strong><br />Aucun relais TURN et aucun stockage serveur.</p>
+          </div>
+        </section>
+
+        <section id="screen-send" class="screen" aria-labelledby="send-title">
+          <div class="section-heading">
+            <p class="eyebrow">ENVOYER</p>
+            <h1 id="send-title">Rejoins l’autre appareil</h1>
+            <p>Scanne son QR code ou saisis le code à 6 chiffres affiché.</p>
+          </div>
+
+          <div id="join-panel" class="panel">
+            <button id="scan-button" class="scan-button">
+              <span class="scan-frame">⌗</span>
+              <span><strong>Scanner le QR code</strong><small>Utilise la caméra arrière</small></span>
+            </button>
+            <div class="divider"><span>ou</span></div>
+            <label for="room-code">Code de connexion</label>
+            <div class="code-entry">
+              <input id="room-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="join-error" />
+              <button id="join-button" class="compact-button">Continuer</button>
+            </div>
+            <p id="join-error" class="form-error" role="alert"></p>
+          </div>
+
+          <div id="send-workspace" class="panel hidden">
+            <div class="status-line"><span id="send-dot" class="status-dot waiting"></span><span id="send-status">Connexion…</span></div>
+            <input id="file-input" type="file" multiple />
+            <button id="pick-files" class="drop-zone">
+              <span class="drop-icon">＋</span>
+              <strong>Choisir des fichiers</strong>
+              <small>Photos, vidéos et documents</small>
+            </button>
+            <div id="selected-files" class="file-list"></div>
+            <button id="send-files" class="main-button" disabled>Envoyer les fichiers</button>
+            <div id="send-progress-wrap" class="progress-wrap hidden">
+              <div class="progress-track"><span id="send-progress"></span></div>
+              <p id="send-progress-label">Préparation…</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-receive" class="screen" aria-labelledby="receive-title">
+          <div class="section-heading centered">
+            <p class="eyebrow">RECEVOIR</p>
+            <h1 id="receive-title">Connecte l’autre appareil</h1>
+            <p>Il peut scanner ce QR code avec Sendlyy ou son navigateur.</p>
+          </div>
+
+          <div class="receiver-card">
+            <div id="qr-shell" class="qr-shell"><canvas id="qr-canvas"></canvas></div>
+            <p class="code-label">CODE TEMPORAIRE</p>
+            <button id="copy-code" class="room-code-display" aria-label="Copier le code"><span id="receive-code">••••••</span><small>Copier</small></button>
+            <div class="status-line centered"><span id="receive-dot" class="status-dot waiting"></span><span id="receive-status">Création de la session…</span></div>
+          </div>
+
+          <div class="received-section">
+            <div class="list-heading"><strong>Fichiers reçus</strong><span id="received-count">0</span></div>
+            <div id="received-files" class="file-list">
+              <div id="received-empty" class="empty-state">Les fichiers apparaîtront ici.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
