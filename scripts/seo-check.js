@@ -69,6 +69,12 @@ async function run() {
       assert.ok(!descriptions.has(description), `${pathname}: description dupliquée dans ${lang}`);
       titles.add(title); descriptions.add(description);
       validateStructuredData(html, pathname);
+      if (basePath !== '/') {
+        assert.match(html, /class=["']nav-logo["']/, `${pathname}: navigation harmonisée absente`);
+        assert.match(html, /class=["']nav-right["']/, `${pathname}: actions de navigation harmonisées absentes`);
+        assert.match(html, /class=["']footer-inner["']/, `${pathname}: pied de page harmonisé absent`);
+        assert.ok(html.includes('/content.css?v=20260831-1'), `${pathname}: feuille de style harmonisée absente`);
+      }
       if (basePath === '/') {
         assert.match(html, /id=["']transfer-choice["']/, `${pathname}: choix envoyer/recevoir absent`);
         assert.match(html, /data-send-choice/, `${pathname}: action Envoyer absente`);
