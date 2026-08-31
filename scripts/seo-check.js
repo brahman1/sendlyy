@@ -2,6 +2,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths } = require('../seo-pages');
+const { I18N } = require('../public/i18n');
 
 const port = 3197;
 const localOrigin = `http://127.0.0.1:${port}`;
@@ -73,6 +74,13 @@ async function run() {
         assert.match(html, /data-send-code-form/, `${pathname}: formulaire de code absent`);
         assert.ok(html.includes(`/app?lang=${lang}`), `${pathname}: action Recevoir non localisée`);
         assert.match(html, /home-transfer\.js/, `${pathname}: logique du choix de transfert absente`);
+        assert.match(html, /class=["']hero-inner["']/, `${pathname}: modèle complet de la landing absent`);
+        for (const sectionId of ['hero', 'how', 'why', 'security', 'speed', 'guides', 'compare', 'faq', 'cta-banner']) {
+          assert.match(html, new RegExp(`<section[^>]+id=["']${sectionId}["']`, 'i'), `${pathname}: section ${sectionId} absente`);
+        }
+        assert.ok(html.includes(I18N[lang].heroTitle), `${pathname}: titre principal non traduit côté serveur`);
+        assert.ok(html.includes(I18N[lang].howTitle), `${pathname}: contenu de landing non traduit côté serveur`);
+        assert.doesNotMatch(html, /content\.css/i, `${pathname}: ancien modèle de landing encore utilisé`);
       }
       for (const match of html.matchAll(/<a[^>]+href=["']([^"']+)["']/gi)) {
         if (match[1].startsWith('/') && !match[1].startsWith('//')) internalLinks.add(match[1].split(/[?#]/)[0] || '/');

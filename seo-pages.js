@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const SITE_ORIGIN = 'https://sendlyy.net';
 const SITE_NAME = 'Sendlyy';
 const UPDATED_AT = '2026-08-24';
@@ -615,20 +617,81 @@ function renderSeoPage(page, lang = 'fr') {
   return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.title)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20260824-3"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(p.title)}"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(p.title)}"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="brand" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}"><span aria-hidden="true">📡</span> Send<span>lyy</span></a><div class="nav-links"><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="button small" href="/app">${escapeHtml(c.launch)}</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer"><div><span>${escapeHtml(i.footerRights)}</span><nav aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a></nav></div></footer></body></html>`;
 }
 
-function renderTransferChoice(i, lang) {
-  return `<div class="transfer-choice" id="transfer-choice"><p class="transfer-choice-title">${escapeHtml(i.homeChoiceTitle)}</p><div class="transfer-options"><a class="transfer-card receive" href="/app?lang=${encodeURIComponent(lang)}"><span class="transfer-card-icon" aria-hidden="true">↓</span><span class="transfer-card-copy"><strong>${escapeHtml(i.homeReceive)}</strong><small>${escapeHtml(i.homeReceiveDesc)}</small></span></a><button class="transfer-card send" type="button" data-send-choice aria-controls="send-code-panel" aria-expanded="false"><span class="transfer-card-icon" aria-hidden="true">↑</span><span class="transfer-card-copy"><strong>${escapeHtml(i.homeSend)}</strong><small>${escapeHtml(i.homeSendDesc)}</small></span></button></div><form id="send-code-panel" class="send-code-panel" data-send-code-form data-lang="${escapeHtml(lang)}" data-error="${escapeHtml(i.homeInvalidCode)}" hidden><label for="home-room-code">${escapeHtml(i.homeCodeLabel)}</label><div class="send-code-row"><input id="home-room-code" name="room-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="send-code-error"><button class="send-code-submit" type="submit">${escapeHtml(i.homeContinue)}</button></div><p id="send-code-error" class="send-code-error" data-send-code-error role="alert"></p></form></div>`;
+let landingTemplate;
+
+function getLandingTemplate() {
+  if (!landingTemplate) landingTemplate = fs.readFileSync(path.join(__dirname, 'public', 'landing.html'), 'utf8');
+  return landingTemplate;
+}
+
+function replaceMeta(html, attribute, name, value) {
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`(<meta\\s+[^>]*${attribute}=["']${escapedName}["'][^>]*content=["'])[^"']*(["'][^>]*>)`, 'i');
+  return html.replace(pattern, (_match, before, after) => `${before}${escapeHtml(value)}${after}`);
+}
+
+function localizeLandingContent(html, i) {
+  for (const [key, value] of Object.entries(i)) {
+    if (typeof value !== 'string' || key === 'dir') continue;
+    const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`(<([a-z][\\w-]*)\\b[^>]*data-i18n=["']${escapedKey}["'][^>]*>)([\\s\\S]*?)(<\\/\\2>)`, 'gi');
+    html = html.replace(pattern, (_match, open, _tag, _content, close) => `${open}${value}${close}`);
+  }
+  return html;
+}
+
+function renderLocalizedFaq(items) {
+  return items.map((item, index) => `<div class="faq-item" role="listitem"><button class="faq-q" aria-expanded="false" aria-controls="faq-a-${index}" id="faq-q-${index}"><span>${escapeHtml(item.q)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" id="faq-a-${index}" role="region" aria-labelledby="faq-q-${index}">${escapeHtml(item.a)}</div></div>`).join('');
 }
 
 function renderHomePage(lang) {
   const i = I18N[lang] || I18N.en;
   const c = COPY[lang] || COPY.en;
-  const pathFor = pathname => localizedPath(pathname, lang);
-  const canonical = `${SITE_ORIGIN}${pathFor('/')}`;
-  const guideCards = [...SEO_PAGES.values()].filter(page => page.kind === 'guide').map(page => `<a class="guide-link" href="${pathFor(page.path)}"><span>${escapeHtml(localizedTitle(page, lang))}</span><span class="guide-arrow">${escapeHtml(c.read)}</span></a>`).join('');
-  const faq = (i.faqItems || []).map(item => `<details><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`).join('');
-  const transferChoice = renderTransferChoice(i, lang);
-  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', '@id': `${canonical}#website`, url: canonical, name: SITE_NAME, inLanguage: LANGUAGE_LOCALES[lang] }, { '@type': 'SoftwareApplication', name: SITE_NAME, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', url: canonical, description: i.heroSub, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }] }).replaceAll('<', '\\u003c');
-  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(i.heroTitle.replace(/<[^>]+>/g, ''))} | Sendlyy</title><meta name="description" content="${escapeHtml(i.heroSub)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large"><link rel="canonical" href="${canonical}">${alternateLinks('/')}<link rel="stylesheet" href="/content.css?v=20260824-3"><link rel="stylesheet" href="/home-transfer.css?v=20260831-1"><link rel="icon" href="/favicon.ico"><meta property="og:title" content="${escapeHtml(i.heroTitle.replace(/<[^>]+>/g, ''))}"><meta property="og:description" content="${escapeHtml(i.heroSub)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${jsonLd}</script></head><body><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="brand" href="${pathFor('/')}"><span aria-hidden="true">📡</span> Send<span>lyy</span></a><div class="nav-links"><a href="${pathFor('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${pathFor('/a-propos')}">${escapeHtml(i.footerAbout)}</a><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" onchange="location.href=this.value">${renderLanguageOptions('/', lang)}</select></div><a class="button small" href="#transfer-choice">${escapeHtml(c.launch)}</a></div></nav></header><main id="contenu"><div class="page-shell"><header class="page-hero"><p class="eyebrow">${escapeHtml(i.heroBadge)}</p><h1>${i.heroTitle}</h1><p class="lead">${escapeHtml(i.heroSub)}</p>${transferChoice}</header><section class="content-section"><p class="section-kicker">${escapeHtml(i.guideLabel)}</p><h2>${escapeHtml(i.guideTitle)}</h2><p>${escapeHtml(i.guideDesc)}</p><div class="guide-links" role="navigation">${guideCards}</div></section><section class="content-section"><h2>${escapeHtml(i.howTitle)}</h2><ol class="steps">${[1,2,3].map(n => `<li><span>${n}</span><div><h3>${escapeHtml(i[`step${n}Title`].replace(/^\d+\.\s*/, ''))}</h3><p>${escapeHtml(i[`step${n}Desc`])}</p></div></li>`).join('')}</ol></section><section class="content-section"><h2>${escapeHtml(i.faqTitle)}</h2><div class="faq-list">${faq}</div></section><section class="final-cta"><h2>${escapeHtml(i.ctaTitle)}</h2><p>${escapeHtml(i.ctaSub)}</p><a class="button" href="#transfer-choice">${escapeHtml(i.ctaBtn)}</a></section></div></main><footer class="site-footer"><div><span>${escapeHtml(i.footerRights)}</span><nav><a href="${pathFor('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${pathFor('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${pathFor('/contact')}">${escapeHtml(i.footerContact)}</a></nav></div></footer><script src="/home-transfer.js?v=20260831-1"></script></body></html>`;
+  const homePath = localizedPath('/', lang);
+  const canonical = `${SITE_ORIGIN}${homePath}`;
+  const plainTitle = i.heroTitle.replace(/<[^>]+>/g, '');
+  let html = getLandingTemplate();
+
+  html = html.replace(/<html\s+lang=["']fr["']\s+dir=["']ltr["']>/i, `<html lang="${lang}" dir="${i.dir}">`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(plainTitle)} | Sendlyy</title>`);
+  html = replaceMeta(html, 'name', 'description', i.heroSub);
+  html = replaceMeta(html, 'property', 'og:title', plainTitle);
+  html = replaceMeta(html, 'property', 'og:description', i.heroSub);
+  html = replaceMeta(html, 'property', 'og:locale', LANGUAGE_LOCALES[lang].replace('-', '_'));
+  html = replaceMeta(html, 'property', 'og:url', canonical);
+  html = replaceMeta(html, 'name', 'twitter:title', plainTitle);
+  html = replaceMeta(html, 'name', 'twitter:description', i.heroSub);
+  html = html.replace(/(<link\s+rel=["']canonical["']\s+href=["'])[^"']*(["'][^>]*>)/i, `$1${canonical}$2`);
+
+  const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${canonical}#website`, name: SITE_NAME, alternateName: ['Sendlyy App'], url: canonical, inLanguage: LANGUAGE_LOCALES[lang] };
+  const appLd = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: SITE_NAME, url: canonical, description: i.heroSub, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Windows, macOS, Android, iOS, Linux', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } };
+  html = html.replace(/(<script[^>]+id=["']ld-website["'][^>]*>)[\s\S]*?(<\/script>)/i, (_match, open, close) => `${open}\n${JSON.stringify(websiteLd, null, 2).replaceAll('<', '\\u003c')}\n${close}`);
+  html = html.replace(/(<script[^>]+id=["']ld-webapp["'][^>]*>)[\s\S]*?(<\/script>)/i, (_match, open, close) => `${open}\n${JSON.stringify(appLd, null, 2).replaceAll('<', '\\u003c')}\n${close}`);
+
+  html = localizeLandingContent(html, i);
+  const noteParts = (i.heroNote || '').split(' · ');
+  ['hero-note-1', 'hero-note-2', 'hero-note-3'].forEach((id, index) => {
+    if (noteParts[index]) html = html.replace(new RegExp(`(<span id=["']${id}["']>)[\\s\\S]*?(<\\/span>)`, 'i'), `$1${escapeHtml(noteParts[index])}$2`);
+  });
+  html = html.replace(/(<div\s+class=["']faq-list["']\s+id=["']faq-list["'][^>]*>)[\s\S]*?(<\/div>\s*<\/div>\s*<\/section>)/i, (_match, open) => `${open}${renderLocalizedFaq(i.faqItems || I18N.en.faqItems)}</div></div></section>`);
+
+  html = html.replaceAll("const lang = 'fr';", `const lang = '${lang}';`);
+  html = html.replace("if (langSel) langSel.value = '/';", `if (langSel) langSel.value = '${homePath}';`);
+  html = html.replace(/(<select id=["']lang-select["'][^>]*>)([\s\S]*?)(<\/select>)/i, (_match, open, options, close) => {
+    const normalized = options.replace(/\sselected(?=[\s>])/gi, '');
+    return `${open}${normalized.replace(`value="${homePath}"`, `value="${homePath}" selected`)}${close}`;
+  });
+  html = html.replace('aria-label="Choisir la langue"', `aria-label="${escapeHtml(c.language)}"`);
+  html = html.replaceAll('data-lang="fr"', `data-lang="${lang}"`);
+  html = html.replace(/data-error=["'][^"']*["']/i, `data-error="${escapeHtml(i.homeInvalidCode)}"`);
+  html = html.replaceAll('/app?lang=fr', `/app?lang=${lang}`);
+  html = html.replaceAll('href="/app"', `href="/app?lang=${lang}"`);
+
+  for (const pathname of SEO_PAGES.keys()) {
+    html = html.replaceAll(`href="${pathname}"`, `href="${localizedPath(pathname, lang)}"`);
+  }
+  html = html.replaceAll('href="/"', `href="${homePath}"`);
+  return html;
 }
 
 module.exports = { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexableBasePaths, getIndexablePaths, renderSeoPage, renderHomePage, renderNotFound };
