@@ -569,7 +569,11 @@ function localizePage(page, lang) {
   } else if (page.path === '/privacy') {
     sections = privacy.sections.map(([sectionTitle, body], index) => ({
       title: sectionTitle,
-      paragraphs: index === 0 ? [privacy.date, body] : [body]
+      paragraphs: index === 0 ? [privacy.date, body] : [body],
+      links: index === privacy.sections.length - 1 ? privacy.links.map(link => ({
+        ...link,
+        href: link.href === '/contact' ? localizedPath('/contact', lang) : link.href
+      })) : undefined
     }));
     faq = [];
   } else if (page.path === '/terms') {

@@ -94,6 +94,9 @@ async function run() {
         assert.ok(html.includes(privacy.date), `${pathname}: date de confidentialité absente`);
         assert.ok(html.includes(privacy.highlight), `${pathname}: résumé de confidentialité absent`);
         for (const [sectionTitle] of privacy.sections) assert.ok(html.includes(sectionTitle), `${pathname}: section de confidentialité absente: ${sectionTitle}`);
+        assert.ok(html.includes('href="https://www.cloudflare.com/policies/privacy/"'), `${pathname}: lien Cloudflare absent`);
+        assert.ok(html.includes('href="https://policies.google.com/privacy"'), `${pathname}: lien Google absent`);
+        assert.ok(html.includes(`href="${localizedPath('/contact', lang)}"`), `${pathname}: lien Contact localisé absent`);
         assert.doesNotMatch(html, /Render\.com|août 2025|August 2025/i, `${pathname}: ancienne infrastructure ou date encore présente`);
       }
       for (const match of html.matchAll(/<a[^>]+href=["']([^"']+)["']/gi)) {

@@ -127,4 +127,24 @@ const PRIVACY = {
   }
 };
 
+const PRIVACY_LINK_LABELS = {
+  fr: ['Politique de confidentialité Cloudflare', 'Politique de confidentialité Google', 'Contacter Sendlyy'],
+  en: ['Cloudflare Privacy Policy', 'Google Privacy Policy', 'Contact Sendlyy'],
+  es: ['Política de privacidad de Cloudflare', 'Política de privacidad de Google', 'Contactar con Sendlyy'],
+  de: ['Datenschutzerklärung von Cloudflare', 'Datenschutzerklärung von Google', 'Sendlyy kontaktieren'],
+  pt: ['Política de privacidade da Cloudflare', 'Política de privacidade da Google', 'Contactar o Sendlyy'],
+  it: ['Informativa sulla privacy di Cloudflare', 'Informativa sulla privacy di Google', 'Contatta Sendlyy'],
+  zh: ['Cloudflare 隐私政策', 'Google 隐私政策', '联系 Sendlyy'],
+  ja: ['Cloudflare プライバシーポリシー', 'Google プライバシーポリシー', 'Sendlyyへのお問い合わせ'],
+  ar: ['سياسة خصوصية Cloudflare', 'سياسة خصوصية Google', 'التواصل مع Sendlyy']
+};
+
+for (const [lang, labels] of Object.entries(PRIVACY_LINK_LABELS)) {
+  PRIVACY[lang].links = [
+    { label: labels[0], href: 'https://www.cloudflare.com/policies/privacy/' },
+    { label: labels[1], href: 'https://policies.google.com/privacy' },
+    { label: labels[2], href: '/contact' }
+  ];
+}
+
 module.exports = { PRIVACY };
