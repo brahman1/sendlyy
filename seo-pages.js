@@ -5,6 +5,7 @@ const SITE_NAME = 'Sendlyy';
 const UPDATED_AT = '2026-08-24';
 const { I18N } = require('./public/i18n');
 const { COPY, PAGE_KEYS } = require('./public/content-i18n');
+const { PRIVACY } = require('./privacy-i18n');
 const LANGUAGES = ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar'];
 const LANGUAGE_NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', pt: 'Português', it: 'Italiano', zh: '中文', ja: '日本語', ar: 'العربية' };
 const LANGUAGE_LOCALES = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', it: 'it-IT', zh: 'zh-CN', ja: 'ja-JP', ar: 'ar' };
@@ -547,11 +548,12 @@ function localizedTitle(page, lang) {
 }
 
 function localizePage(page, lang) {
-  if (lang === 'fr') return page;
+  if (lang === 'fr' && page.path !== '/privacy') return page;
   const i = I18N[lang] || I18N.en;
   const c = COPY[lang] || COPY.en;
-  const title = localizedTitle(page, lang);
-  let lead = page.kind === 'guide' ? i.guideDesc : page.path === '/aide' ? c.helpLead : page.path === '/a-propos' ? c.aboutLead : page.path === '/privacy' ? i.privacyP2 : page.path === '/terms' ? c.termsLead : c.contactLead;
+  const privacy = PRIVACY[lang] || PRIVACY.en;
+  const title = page.path === '/privacy' ? privacy.title : localizedTitle(page, lang);
+  let lead = page.kind === 'guide' ? i.guideDesc : page.path === '/aide' ? c.helpLead : page.path === '/a-propos' ? c.aboutLead : page.path === '/privacy' ? privacy.highlight : page.path === '/terms' ? c.termsLead : c.contactLead;
   let steps;
   let sections;
   let faq;
@@ -565,7 +567,10 @@ function localizePage(page, lang) {
     ];
     faq = (i.faqItems || []).map(item => [item.q, item.a]);
   } else if (page.path === '/privacy') {
-    sections = Array.from({ length: 6 }, (_, index) => ({ title: i[`privacyH${index + 1}`], paragraphs: [i[`privacyP${index + 1}`]] }));
+    sections = privacy.sections.map(([sectionTitle, body], index) => ({
+      title: sectionTitle,
+      paragraphs: index === 0 ? [privacy.date, body] : [body]
+    }));
     faq = [];
   } else if (page.path === '/terms') {
     sections = c.termsItems.map(([sectionTitle, body]) => ({ title: sectionTitle, paragraphs: [body] }));
@@ -581,7 +586,7 @@ function localizePage(page, lang) {
   }
   return {
     ...page, title, heading: title, eyebrow: page.kind === 'guide' ? i.guideLabel.replace(/^\S+\s*/, '') : title,
-    description: `${title}. ${lead} ${i.featureP2pDesc}`,
+    description: page.path === '/privacy' ? `${title}. ${lead}` : `${title}. ${lead} ${i.featureP2pDesc}`,
     lead, steps, sections, faq
   };
 }

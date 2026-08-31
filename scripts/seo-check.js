@@ -3,6 +3,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths } = require('../seo-pages');
 const { I18N } = require('../public/i18n');
+const { PRIVACY } = require('../privacy-i18n');
 
 const port = 3197;
 const localOrigin = `http://127.0.0.1:${port}`;
@@ -81,6 +82,13 @@ async function run() {
         assert.ok(html.includes(I18N[lang].heroTitle), `${pathname}: titre principal non traduit côté serveur`);
         assert.ok(html.includes(I18N[lang].howTitle), `${pathname}: contenu de landing non traduit côté serveur`);
         assert.doesNotMatch(html, /content\.css/i, `${pathname}: ancien modèle de landing encore utilisé`);
+      }
+      if (basePath === '/privacy') {
+        const privacy = PRIVACY[lang];
+        assert.ok(html.includes(privacy.date), `${pathname}: date de confidentialité absente`);
+        assert.ok(html.includes(privacy.highlight), `${pathname}: résumé de confidentialité absent`);
+        for (const [sectionTitle] of privacy.sections) assert.ok(html.includes(sectionTitle), `${pathname}: section de confidentialité absente: ${sectionTitle}`);
+        assert.doesNotMatch(html, /Render\.com|août 2025|August 2025/i, `${pathname}: ancienne infrastructure ou date encore présente`);
       }
       for (const match of html.matchAll(/<a[^>]+href=["']([^"']+)["']/gi)) {
         if (match[1].startsWith('/') && !match[1].startsWith('//')) internalLinks.add(match[1].split(/[?#]/)[0] || '/');
