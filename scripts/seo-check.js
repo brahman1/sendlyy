@@ -67,6 +67,13 @@ async function run() {
       assert.ok(!descriptions.has(description), `${pathname}: description dupliquée dans ${lang}`);
       titles.add(title); descriptions.add(description);
       validateStructuredData(html, pathname);
+      if (basePath === '/') {
+        assert.match(html, /id=["']transfer-choice["']/, `${pathname}: choix envoyer/recevoir absent`);
+        assert.match(html, /data-send-choice/, `${pathname}: action Envoyer absente`);
+        assert.match(html, /data-send-code-form/, `${pathname}: formulaire de code absent`);
+        assert.ok(html.includes(`/app?lang=${lang}`), `${pathname}: action Recevoir non localisée`);
+        assert.match(html, /home-transfer\.js/, `${pathname}: logique du choix de transfert absente`);
+      }
       for (const match of html.matchAll(/<a[^>]+href=["']([^"']+)["']/gi)) {
         if (match[1].startsWith('/') && !match[1].startsWith('//')) internalLinks.add(match[1].split(/[?#]/)[0] || '/');
       }

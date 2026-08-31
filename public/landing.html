@@ -11,6 +11,7 @@
   <link rel="icon" href="https://sendlyy.net/favicon.ico" sizes="48x48" />
   <link rel="icon" href="https://sendlyy.net/favicon.svg" sizes="any" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="https://sendlyy.net/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/home-transfer.css?v=20260831-1" />
 
   <meta name="author" content="Sendlyy" />
   <meta name="msvalidate.01" content="99C4C515386915FF99D97F8441DA90B8" />
@@ -472,7 +473,7 @@
         <option value="/ja">日本語</option>
         <option value="/ar">العربية</option>
       </select>
-      <a href="/app" class="nav-cta" id="nav-cta-btn" data-i18n="ctaBtn">Lancer Sendlyy →</a>
+      <a href="#transfer-choice" class="nav-cta" id="nav-cta-btn" data-i18n="ctaBtn">Lancer Sendlyy →</a>
     </div>
   </nav>
 
@@ -489,13 +490,26 @@
         De votre téléphone à votre ordinateur en quelques secondes — sans câble, sans cloud, sans compte.
       </p>
 
-      <div class="hero-actions">
-        <a href="/app" class="btn-primary" id="hero-cta" data-i18n="heroCta">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <path d="M12 19V5M5 12l7-7 7 7"/>
-          </svg>
-          <span>Lancer le transfert</span>
-        </a>
+      <div class="transfer-choice" id="transfer-choice">
+        <p class="transfer-choice-title" data-i18n="homeChoiceTitle">Que voulez-vous faire ?</p>
+        <div class="transfer-options">
+          <a class="transfer-card receive" href="/app?lang=fr">
+            <span class="transfer-card-icon" aria-hidden="true">↓</span>
+            <span class="transfer-card-copy"><strong data-i18n="homeReceive">Recevoir</strong><small data-i18n="homeReceiveDesc">Créer un QR code et un code temporaire</small></span>
+          </a>
+          <button class="transfer-card send" type="button" data-send-choice aria-controls="send-code-panel" aria-expanded="false">
+            <span class="transfer-card-icon" aria-hidden="true">↑</span>
+            <span class="transfer-card-copy"><strong data-i18n="homeSend">Envoyer</strong><small data-i18n="homeSendDesc">Saisir le code affiché sur l’autre appareil</small></span>
+          </button>
+        </div>
+        <form id="send-code-panel" class="send-code-panel" data-send-code-form data-lang="fr" data-error="Saisissez un code valide à 6 chiffres." hidden>
+          <label for="home-room-code" data-i18n="homeCodeLabel">Code de l’appareil qui reçoit</label>
+          <div class="send-code-row">
+            <input id="home-room-code" name="room-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="send-code-error" />
+            <button class="send-code-submit" type="submit" data-i18n="homeContinue">Continuer</button>
+          </div>
+          <p id="send-code-error" class="send-code-error" data-send-code-error role="alert"></p>
+        </form>
       </div>
 
       <div class="hero-note" id="hero-note">
@@ -733,7 +747,7 @@
       <div class="cta-box">
         <h2 id="cta-title" data-i18n="ctaTitle">Prêt à essayer ?</h2>
         <p id="cta-sub" data-i18n="ctaSub">Aucune inscription, aucun téléchargement — juste ouvrir et scanner.</p>
-        <a href="/app" class="btn-primary" id="cta-main-btn" data-i18n="ctaBtn">Lancer Sendlyy →</a>
+        <a href="#transfer-choice" class="btn-primary" id="cta-main-btn" data-i18n="ctaBtn">Lancer Sendlyy →</a>
       </div>
     </div>
   </section>
@@ -753,7 +767,7 @@
     </div>
   </footer>
 
-  <script src="/i18n.js?v=20260824-2"></script>
+  <script src="/i18n.js?v=20260831-1"></script>
   <script>
   function applyI18n() {
     const lang = 'fr';
@@ -839,5 +853,6 @@
     observer.observe(el);
   });
   </script>
+  <script src="/home-transfer.js?v=20260831-1"></script>
 </body>
 </html>
