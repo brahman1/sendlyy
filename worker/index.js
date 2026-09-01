@@ -45,6 +45,15 @@ function localizedPath(pathname, lang) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const requestHost = request.headers.get('host') || url.host;
+
+    if (
+      url.protocol === 'http:' &&
+      request.headers.has('cf-ray') &&
+      /^(?:www\.)?sendlyy\.net$/i.test(requestHost)
+    ) {
+      return redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`);
+    }
 
     if (url.hostname === 'www.sendlyy.net') {
       return redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`);

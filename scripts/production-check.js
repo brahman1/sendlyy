@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const https = require('node:https');
 const { Resolver } = require('node:dns').promises;
 const WebSocket = require('ws');
@@ -47,6 +48,16 @@ function requestThroughAddress(url, address) {
   });
 }
 
+function requestHttp(url) {
+  return new Promise((resolve, reject) => {
+    const request = http.get(url, response => {
+      response.resume();
+      resolve({ status: response.statusCode, headers: response.headers });
+    });
+    request.once('error', reject);
+  });
+}
+
 async function run() {
   for (const pathname of ['/', '/app', '/en', '/transfert-photo-iphone-pc', '/robots.txt', '/sitemap.xml']) {
     const response = await fetch(`${origin}${pathname}`);
@@ -79,7 +90,11 @@ async function run() {
   assert.equal(www.status, 301);
   assert.equal(www.headers.location, `${origin}/transfert-photo-iphone-pc?source=test`);
 
-  console.log(`Production Cloudflare OK — ${version.commit || 'commit inconnu'}, pages, redirection www, session et WebSocket vérifiés.`);
+  const httpApex = await requestHttp('http://sendlyy.net/transfert-photo-iphone-pc?source=test');
+  assert.equal(httpApex.status, 301);
+  assert.equal(httpApex.headers.location, `${origin}/transfert-photo-iphone-pc?source=test`);
+
+  console.log(`Production Cloudflare OK — ${version.commit || 'commit inconnu'}, pages, redirections HTTPS/www, session et WebSocket vérifiés.`);
 }
 
 run().catch(error => {
