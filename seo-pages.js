@@ -691,6 +691,10 @@ function renderHomePage(lang) {
   html = html.replace(/(<script[^>]+id=["']ld-webapp["'][^>]*>)[\s\S]*?(<\/script>)/i, (_match, open, close) => `${open}\n${JSON.stringify(appLd, null, 2).replaceAll('<', '\\u003c')}\n${close}`);
 
   html = localizeLandingContent(html, i);
+  NEW_GUIDE_PATHS.forEach((_pathname, index) => {
+    html = html.replace(`<span>${NEW_GUIDE_TITLES.fr[index]}</span>`, `<span>${escapeHtml(NEW_GUIDE_TITLES[lang][index])}</span>`);
+  });
+  html = html.replaceAll('<span class="guide-arrow">Lire →</span>', `<span class="guide-arrow">${escapeHtml(c.read)}</span>`);
   const noteParts = (i.heroNote || '').split(' · ');
   ['hero-note-1', 'hero-note-2', 'hero-note-3'].forEach((id, index) => {
     if (noteParts[index]) html = html.replace(new RegExp(`(<span id=["']${id}["']>)[\\s\\S]*?(<\\/span>)`, 'i'), `$1${escapeHtml(noteParts[index])}$2`);

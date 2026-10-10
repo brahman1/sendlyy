@@ -51,6 +51,11 @@ async function run() {
       const response = await fetch(`${localOrigin}${pathname}`, { redirect: 'manual' });
       assert.equal(response.status, 200, `${pathname}: statut attendu 200`);
       const html = await response.text();
+      if (basePath === '/' && lang === 'en') {
+        assert.match(html, /PC files to phone/);
+        assert.match(html, /Troubleshoot a WebRTC connection/);
+        assert.doesNotMatch(html, /<span>Fichiers PC vers téléphone<\/span>/);
+      }
       if (basePath !== '/') {
         assert.ok(html.includes(`href="/app?lang=${lang}"`), `${pathname}: application doit conserver la langue`);
         assert.ok(!html.includes('href="/app"'), `${pathname}: lien application sans langue`);
