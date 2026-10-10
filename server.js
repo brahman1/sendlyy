@@ -2,7 +2,7 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const http = require('http');
 const path = require('path');
-const { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, renderSeoPage, renderHomePage, renderNotFound } = require('./seo-pages');
+const { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getModifiedDate, renderSeoPage, renderHomePage, renderNotFound } = require('./seo-pages');
 
 const app    = express();
 const server = http.createServer(app);
@@ -125,7 +125,7 @@ app.get('/sitemap.xml', (req, res) => {
   const basePaths = ['/', ...SEO_PAGES.keys()];
   const urls = LANGUAGES.flatMap(lang => basePaths.map(pagePath => {
     const alternates = LANGUAGES.map(alternateLang => `    <xhtml:link rel="alternate" hreflang="${LANGUAGE_LOCALES[alternateLang]}" href="${host}${localizedPath(pagePath, alternateLang)}"/>`).join('\n');
-    return `  <url>\n    <loc>${host}${localizedPath(pagePath, lang)}</loc>\n${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${host}${localizedPath(pagePath, 'fr')}"/>\n    <lastmod>2026-08-24</lastmod>\n  </url>`;
+    return `  <url>\n    <loc>${host}${localizedPath(pagePath, lang)}</loc>\n${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${host}${localizedPath(pagePath, 'fr')}"/>\n    <lastmod>${getModifiedDate(pagePath, lang)}</lastmod>\n  </url>`;
   })).join('\n');
 
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>

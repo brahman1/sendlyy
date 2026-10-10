@@ -155,6 +155,10 @@ const I18N = {
     appCopyLink: 'Copier le lien',
     appLinkCopied: 'Lien copié !',
     senderSendBtn: 'Envoyer',
+    senderTextPlaceholder: 'Ou saisissez ou collez du texte (lien, mot de passe...)',
+    senderAddText: '+ Ajouter le texte',
+    senderDeleteFile: 'Supprimer',
+    senderPaused: '⏸️ En pause (changement d’application)\nReprise automatique à votre retour…',
   },
 
   en: {
@@ -308,6 +312,10 @@ const I18N = {
     appCopyLink: 'Copy link',
     appLinkCopied: 'Link copied!',
     senderSendBtn: 'Send',
+    senderTextPlaceholder: 'Or type or paste text (link, password...)',
+    senderAddText: '+ Add text',
+    senderDeleteFile: 'Remove',
+    senderPaused: '⏸️ Paused while switching apps\nResuming automatically when you return…',
   },
 
   es: {
@@ -461,6 +469,10 @@ const I18N = {
     appCopyLink: 'Copiar enlace',
     appLinkCopied: '¡Enlace copiado!',
     senderSendBtn: 'Enviar',
+    senderTextPlaceholder: 'O escribe o pega texto (enlace, contraseña...)',
+    senderAddText: '+ Añadir texto',
+    senderDeleteFile: 'Eliminar',
+    senderPaused: '⏸️ En pausa al cambiar de aplicación\nSe reanudará automáticamente al volver…',
   },
 
   de: {
@@ -614,6 +626,10 @@ const I18N = {
     appCopyLink: 'Link kopieren',
     appLinkCopied: 'Link kopiert!',
     senderSendBtn: 'Senden',
+    senderTextPlaceholder: 'Text eingeben oder einfügen (Link, Passwort ...)',
+    senderAddText: '+ Text hinzufügen',
+    senderDeleteFile: 'Entfernen',
+    senderPaused: '⏸️ Beim App-Wechsel pausiert\nAutomatische Fortsetzung bei der Rückkehr…',
   },
 
   pt: {
@@ -767,6 +783,10 @@ const I18N = {
     appCopyLink: 'Copiar link',
     appLinkCopied: 'Link copiado!',
     senderSendBtn: 'Enviar',
+    senderTextPlaceholder: 'Digite ou cole um texto (link, senha...)',
+    senderAddText: '+ Adicionar texto',
+    senderDeleteFile: 'Remover',
+    senderPaused: '⏸️ Pausado ao trocar de aplicativo\nRetomada automática ao voltar…',
   },
 
   it: {
@@ -920,6 +940,10 @@ const I18N = {
     appCopyLink: 'Copia link',
     appLinkCopied: 'Link copiato!',
     senderSendBtn: 'Invia',
+    senderTextPlaceholder: 'Scrivi o incolla un testo (link, password...)',
+    senderAddText: '+ Aggiungi testo',
+    senderDeleteFile: 'Rimuovi',
+    senderPaused: '⏸️ In pausa durante il cambio di app\nRipresa automatica al ritorno…',
   },
 
   zh: {
@@ -1073,6 +1097,10 @@ const I18N = {
     appCopyLink: '复制链接',
     appLinkCopied: '链接已复制！',
     senderSendBtn: '发送',
+    senderTextPlaceholder: '输入或粘贴文本（链接、密码等）',
+    senderAddText: '+ 添加文本',
+    senderDeleteFile: '删除',
+    senderPaused: '⏸️ 切换应用时已暂停\n返回后将自动继续…',
   },
 
   ja: {
@@ -1226,6 +1254,10 @@ const I18N = {
     appCopyLink: 'リンクをコピー',
     appLinkCopied: 'リンクをコピーしました！',
     senderSendBtn: '送信',
+    senderTextPlaceholder: 'テキストを入力または貼り付け（リンク、パスワードなど）',
+    senderAddText: '+ テキストを追加',
+    senderDeleteFile: '削除',
+    senderPaused: '⏸️ アプリ切り替え中は一時停止\n戻ると自動的に再開します…',
   },
 
   ar: {
@@ -1379,16 +1411,20 @@ const I18N = {
     appCopyLink: 'انسخ الرابط',
     appLinkCopied: 'تم نسخ الرابط!',
     senderSendBtn: 'إرسال',
+    senderTextPlaceholder: 'اكتب نصًا أو الصقه (رابط، كلمة مرور...)',
+    senderAddText: '+ إضافة النص',
+    senderDeleteFile: 'حذف',
+    senderPaused: '⏸️ تم الإيقاف مؤقتًا أثناء تبديل التطبيق\nسيُستأنف تلقائيًا عند العودة…',
   },
 };
 
 // ── Smart Location & Timezone Language Detection ──────────────────────────────
 function detectLang() {
-  const stored = localStorage.getItem('sendlyy_lang');
-  if (stored && I18N[stored]) return stored;
-
   const url = new URLSearchParams(location.search).get('lang');
   if (url && I18N[url]) return url;
+
+  const stored = localStorage.getItem('sendlyy_lang');
+  if (stored && I18N[stored]) return stored;
 
   // 1. Timezone mapping
   try {

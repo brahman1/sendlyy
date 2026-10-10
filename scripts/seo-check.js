@@ -1,7 +1,7 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths } = require('../seo-pages');
+const { SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths, getModifiedDate } = require('../seo-pages');
 const { I18N } = require('../public/i18n');
 const { PRIVACY } = require('../privacy-i18n');
 
@@ -51,6 +51,17 @@ async function run() {
       const response = await fetch(`${localOrigin}${pathname}`, { redirect: 'manual' });
       assert.equal(response.status, 200, `${pathname}: statut attendu 200`);
       const html = await response.text();
+      if (basePath !== '/') {
+        assert.ok(html.includes(`href="/app?lang=${lang}"`), `${pathname}: application doit conserver la langue`);
+        assert.ok(!html.includes('href="/app"'), `${pathname}: lien application sans langue`);
+        assert.ok(html.includes(`"dateModified":"${getModifiedDate(basePath, lang)}"`), `${pathname}: date JSON-LD incorrecte`);
+      }
+      if (basePath === '/transfert-photo-iphone-pc' && ['fr', 'en'].includes(lang)) {
+        assert.match(html, /HEIC/);
+        assert.match(html, /TURN/);
+        assert.match(html, lang === 'fr' ? /Télécharger tout/ : /Download all/);
+        assert.match(html, lang === 'fr' ? /six chiffres/ : /six-digit/);
+      }
       assert.match(html, new RegExp(`<html[^>]+lang=["']${lang}["']`, 'i'), `${pathname}: langue HTML incorrecte`);
       if (lang === 'ar') assert.match(html, /<html[^>]+dir=["']rtl["']/i, `${pathname}: direction RTL absente`);
       assert.equal(canonical(html), `${publicOrigin}${pathname}`, `${pathname}: canonical incorrecte`);
@@ -117,6 +128,12 @@ async function run() {
   assert.match(sitemap, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.equal((sitemap.match(/<url>/g) || []).length, allPaths.length, 'nombre d’URL incorrect dans le sitemap');
   for (const pathname of allPaths) assert.ok(sitemap.includes(`<loc>${publicOrigin}${pathname}</loc>`), `${pathname}: absente du sitemap`);
+  for (const lang of LANGUAGES) {
+    for (const basePath of basePaths) {
+      const entry = sitemap.split('<url>').find(value => value.includes(`<loc>${publicOrigin}${localizedPath(basePath, lang)}</loc>`));
+      assert.ok(entry?.includes(`<lastmod>${getModifiedDate(basePath, lang)}</lastmod>`), 'date sitemap incorrecte');
+    }
+  }
   assert.doesNotMatch(sitemap, /\?lang=|\.html<|\/app</i, 'sitemap: URL non indexable détectée');
 
   const robots = await (await fetch(`${localOrigin}/robots.txt`)).text();
@@ -140,6 +157,18 @@ async function run() {
 
   const appResponse = await fetch(`${localOrigin}/app`);
   assert.match(appResponse.headers.get('x-robots-tag') || '', /noindex/);
+  const appHtml = await appResponse.text();
+  assert.match(appHtml, /homeLink\.href = lang === 'fr' \? '\/' : `\/\$\{lang\}`/, 'retour accueil localisé absent de l’application');
+  assert.match(appHtml, /localizedSenderUrl\.searchParams\.set\('lang', detectLang\(\)\)/, 'langue absente du lien et du QR code d’envoi');
+  for (const lang of LANGUAGES) {
+    for (const key of ['senderTextPlaceholder', 'senderAddText', 'senderDeleteFile', 'senderPaused']) {
+      assert.ok(I18N[lang][key], `${lang}: traduction ${key} absente`);
+    }
+  }
+  for (const lang of LANGUAGES) {
+    const localizedApp = await fetch(`${localOrigin}/app?lang=${lang}`, { redirect: 'manual' });
+    assert.equal(localizedApp.status, 200, `/app?lang=${lang}: statut attendu 200`);
+  }
   const room = await (await fetch(`${localOrigin}/api/room/new`)).json();
   assert.match((await fetch(`${localOrigin}/s/${room.roomId}`)).headers.get('x-robots-tag') || '', /noindex/);
   const notFound = await fetch(`${localOrigin}/page-introuvable`);

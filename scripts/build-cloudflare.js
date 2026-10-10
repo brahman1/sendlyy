@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexableBasePaths, renderSeoPage, renderHomePage, renderNotFound } = require('../seo-pages');
+const { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexableBasePaths, getModifiedDate, renderSeoPage, renderHomePage, renderNotFound } = require('../seo-pages');
 
 const root = path.join(__dirname, '..');
 const source = path.join(root, 'public');
@@ -33,7 +33,7 @@ for (const page of SEO_PAGES.values()) {
 const basePaths = getIndexableBasePaths();
 const sitemapEntries = LANGUAGES.flatMap(lang => basePaths.map(pagePath => {
   const alternates = LANGUAGES.map(alternateLang => `    <xhtml:link rel="alternate" hreflang="${LANGUAGE_LOCALES[alternateLang]}" href="${SITE_ORIGIN}${localizedPath(pagePath, alternateLang)}"/>`).join('\n');
-  return `  <url>\n    <loc>${SITE_ORIGIN}${localizedPath(pagePath, lang)}</loc>\n${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}${localizedPath(pagePath, 'fr')}"/>\n    <lastmod>2026-08-28</lastmod>\n  </url>`;
+  return `  <url>\n    <loc>${SITE_ORIGIN}${localizedPath(pagePath, lang)}</loc>\n${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}${localizedPath(pagePath, 'fr')}"/>\n    <lastmod>${getModifiedDate(pagePath, lang)}</lastmod>\n  </url>`;
 })).join('\n');
 
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sitemapEntries}\n</urlset>\n`);

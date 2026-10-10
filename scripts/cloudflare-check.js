@@ -60,6 +60,16 @@ async function run() {
     assert.doesNotMatch(response.headers.get('server') || '', /render/i, `${pathname}: Render header detected`);
   }
 
+  for (const lang of ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar']) {
+    const localizedApp = await fetch(`${origin}/app?lang=${lang}`, { redirect: 'manual' });
+    assert.equal(localizedApp.status, 200, `/app?lang=${lang}: expected 200 without a localized-path redirect`);
+    assert.match(localizedApp.headers.get('x-robots-tag') || '', /noindex/);
+
+    const legacyLocalizedApp = await fetch(`${origin}/${lang}/app`, { redirect: 'manual' });
+    assert.equal(legacyLocalizedApp.status, 302, `/${lang}/app: expected compatibility redirect`);
+    assert.equal(legacyLocalizedApp.headers.get('location'), `/app?lang=${lang}`);
+  }
+
   const newRoom = await fetch(`${origin}/api/room/new`);
   assert.equal(newRoom.status, 200);
   assert.match(newRoom.headers.get('x-robots-tag') || '', /noindex/);
@@ -72,6 +82,11 @@ async function run() {
     `Unexpected sender URL: ${senderUrl}`
   );
   assert.equal((await fetch(`${origin}/s/${roomId}`)).status, 200);
+  const localizedSender = await fetch(`${origin}/s/${roomId}?lang=en`, { redirect: 'manual' });
+  assert.equal(localizedSender.status, 200, 'localized sender URL must not redirect to /en/s/...');
+  const legacyLocalizedSender = await fetch(`${origin}/en/s/${roomId}`, { redirect: 'manual' });
+  assert.equal(legacyLocalizedSender.status, 302, 'cached localized sender URL must be recovered');
+  assert.equal(legacyLocalizedSender.headers.get('location'), `/s/${roomId}?lang=en`);
 
   const receiver = await connect(roomId, 'receiver');
   const senderConnected = waitForMessage(receiver, 'sender-connected');
@@ -92,6 +107,10 @@ async function run() {
   const missing = await fetch(`${origin}/definitely-missing`);
   assert.equal(missing.status, 404);
   assert.match(missing.headers.get('x-robots-tag') || '', /noindex/);
+
+  const expiredEnglishRoom = await fetch(`${origin}/s/000000?lang=en`, { redirect: 'manual' });
+  assert.equal(expiredEnglishRoom.status, 302);
+  assert.equal(expiredEnglishRoom.headers.get('location'), '/en?expired=1');
 
   console.log('Cloudflare OK — static assets, SEO routes, Durable Object room and WebSocket relay verified.');
 }

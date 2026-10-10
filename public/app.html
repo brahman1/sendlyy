@@ -341,7 +341,7 @@
 
   <div id="toast" role="alert" aria-live="assertive"></div>
 
-  <script src="/i18n.js?v=20260824-2"></script>
+  <script src="/i18n.js?v=20261004-2"></script>
   <script>
   const CHUNK_SIZE = 64 * 1024;
   let ws, pc;
@@ -366,6 +366,8 @@
   function applyI18n() {
     const lang = detectLang();
     setLang(lang);
+    const homeLink = document.querySelector('a.logo');
+    if (homeLink) homeLink.href = lang === 'fr' ? '/' : `/${lang}`;
     document.getElementById('lang-sel').value = lang;
     document.getElementById('qr-label').textContent     = t('appQrLabel');
     document.getElementById('instruction-box').innerHTML = t('appInstruction');
@@ -411,14 +413,17 @@
     const res  = await fetch('/api/room/new');
     const data = await res.json();
     const { roomId, senderUrl } = data;
+    const localizedSenderUrl = new URL(senderUrl, location.origin);
+    localizedSenderUrl.searchParams.set('lang', detectLang());
+    const senderUrlWithLang = localizedSenderUrl.toString();
 
-    qrUrl.textContent = senderUrl.replace(/^https?:\/\//, '');
-    qrUrl.setAttribute('data-full-url', senderUrl);
+    qrUrl.textContent = senderUrlWithLang.replace(/^https?:\/\//, '');
+    qrUrl.setAttribute('data-full-url', senderUrlWithLang);
     const qrSize = window.innerWidth >= 1800 ? 320
                  : window.innerWidth >= 1200 ? 280
                  : 220;
     new QRCode(qrContainer, {
-      text: senderUrl, width: qrSize, height: qrSize,
+      text: senderUrlWithLang, width: qrSize, height: qrSize,
       colorDark: '#e2e8f0', colorLight: '#12121a',
       correctLevel: QRCode.CorrectLevel.H
     });

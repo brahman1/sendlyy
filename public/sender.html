@@ -319,7 +319,7 @@
     <small id="error-note">Rescannez le QR code sur l'ordinateur</small>
   </div>
 
-  <script src="/i18n.js?v=20260824-2"></script>
+  <script src="/i18n.js?v=20261004-2"></script>
   <script>
   // 32 KB per chunk for maximum compatibility with older/low-spec mobile CPUs & RAM
   const CHUNK = 32 * 1024;
@@ -383,6 +383,12 @@
     successNote.textContent = t('senderSuccessNote');
     againBtn.textContent    = t('senderAgain');
     errorMsg.textContent    = t('roomExpired');
+    const textInputEl = document.getElementById('text-input');
+    const addTextBtnEl = document.getElementById('add-text-btn');
+    const sendBtnEl = document.getElementById('send-btn');
+    if (textInputEl) textInputEl.placeholder = t('senderTextPlaceholder');
+    if (addTextBtnEl) addTextBtnEl.textContent = t('senderAddText');
+    if (sendBtnEl) sendBtnEl.textContent = t('senderSendBtn');
     const errNote = document.getElementById('error-note');
     if (errNote) errNote.textContent = t('roomExpiredNote');
 
@@ -509,7 +515,7 @@
       rtcReady = false;
       if (!ws || ws.readyState !== WebSocket.OPEN) setStatus('err', t('senderDisconnected'));
       if (isBatchSending) {
-        sendLabel.textContent = `⏸️ Pause (changement d'app)\nReprise automatique dès le retour…`;
+        sendLabel.textContent = t('senderPaused');
       }
     };
 
@@ -641,7 +647,7 @@
           <div class="file-item-name" title="${file.name}">${file.name}</div>
           <div class="file-item-size">${fmt(file.size)}</div>
         </div>
-        <button class="file-item-del" aria-label="Supprimer">✕</button>
+        <button class="file-item-del" aria-label="${t('senderDeleteFile')}">✕</button>
       `;
 
       item.querySelector('.file-item-del').addEventListener('click', (e) => {

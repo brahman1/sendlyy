@@ -3,6 +3,7 @@ const path = require('node:path');
 const SITE_ORIGIN = 'https://sendlyy.net';
 const SITE_NAME = 'Sendlyy';
 const UPDATED_AT = '2026-08-24';
+const GUIDE_CONTENT = require('./seo-guides');
 const { I18N } = require('./public/i18n');
 const { COPY, PAGE_KEYS } = require('./public/content-i18n');
 const { PRIVACY } = require('./privacy-i18n');
@@ -464,7 +465,7 @@ function renderSeoPageLegacy(page) {
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
   <script type="application/ld+json">${renderJsonLdLegacy(page)}</script>
-  <script src="/i18n.js?v=20260824-2" defer></script>
+  <script src="/i18n.js?v=20261004-2" defer></script>
   <script src="/content-i18n.js?v=20260824-2" defer></script>
 </head>
 <body data-page-path="${page.path}" data-page-kind="${page.kind}">
@@ -548,6 +549,8 @@ function localizedTitle(page, lang) {
 }
 
 function localizePage(page, lang) {
+  const guide = GUIDE_CONTENT[lang]?.[page.path];
+  if (guide) return { ...page, ...guide };
   if (lang === 'fr' && page.path !== '/privacy') return page;
   const i = I18N[lang] || I18N.en;
   const c = COPY[lang] || COPY.en;
@@ -596,13 +599,14 @@ function localizePage(page, lang) {
 }
 
 function renderJsonLd(page, lang) {
+  const updatedAt = getModifiedDate(page.path, lang);
   const url = `${SITE_ORIGIN}${localizedPath(page.path, lang)}`;
   const home = `${SITE_ORIGIN}${localizedPath('/', lang)}`;
   const graph = [
-    { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: `${page.title} | ${SITE_NAME}`, description: page.description, inLanguage: LANGUAGE_LOCALES[lang], dateModified: UPDATED_AT, isPartOf: { '@id': `${home}#website` } },
+    { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: `${page.title} | ${SITE_NAME}`, description: page.description, inLanguage: LANGUAGE_LOCALES[lang], dateModified: updatedAt, isPartOf: { '@id': `${home}#website` } },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: COPY[lang].home, item: home }, { '@type': 'ListItem', position: 2, name: page.title, item: url }] }
   ];
-  if (page.kind === 'guide') graph.push({ '@type': 'TechArticle', headline: page.title, description: page.description, dateModified: UPDATED_AT, inLanguage: LANGUAGE_LOCALES[lang], mainEntityOfPage: { '@id': `${url}#webpage` }, author: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN }, publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN } });
+  if (page.kind === 'guide') graph.push({ '@type': 'TechArticle', headline: page.title, description: page.description, dateModified: updatedAt, inLanguage: LANGUAGE_LOCALES[lang], mainEntityOfPage: { '@id': `${url}#webpage` }, author: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN }, publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN } });
   if (page.faq?.length) graph.push({ '@type': 'FAQPage', mainEntity: page.faq.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) });
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
 }
@@ -611,7 +615,7 @@ function renderLanguageOptions(pathname, currentLang) {
   return LANGUAGES.map(lang => `<option value="${localizedPath(pathname, lang)}"${lang === currentLang ? ' selected' : ''}>${LANGUAGE_NAMES[lang]}</option>`).join('');
 }
 
-function renderSeoPage(page, lang = 'fr') {
+function renderSeoPageDocument(page, lang = 'fr') {
   const p = localizePage(page, lang);
   const i = I18N[lang] || I18N.en;
   const c = COPY[lang] || COPY.en;
@@ -624,6 +628,15 @@ function renderSeoPage(page, lang = 'fr') {
   const faq = p.faq?.length ? `<section class="content-section" aria-labelledby="faq-title"><h2 id="faq-title">${escapeHtml(c.faq)}</h2><div class="faq-list">${p.faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</div></section>` : '';
   const related = p.related?.length ? `<aside class="related" aria-labelledby="related-title"><h2 id="related-title">${escapeHtml(c.related)}</h2><div class="related-grid">${p.related.map(pathname => `<a href="${localLink(pathname)}">${escapeHtml(localizedTitle(SEO_PAGES.get(pathname), lang))}<span>${escapeHtml(c.read)}</span></a>`).join('')}</div></aside>` : '';
   return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.title)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20260831-1"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(p.title)}"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(p.title)}"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="nav-logo" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}">📡 Send<span class="dot">lyy</span></a><div class="nav-right"><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="nav-cta" href="/app">${escapeHtml(c.launch)} →</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer" role="contentinfo"><div class="footer-inner"><span>${escapeHtml(i.footerRights)}</span><nav class="footer-links" aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a><a href="/app">${escapeHtml(i.footerApp)}</a></nav></div></footer></body></html>`;
+}
+
+function getModifiedDate(pathname, lang = 'fr') {
+  // Only substantive guide updates change lastmod; navigation edits do not.
+  return GUIDE_CONTENT[lang]?.[pathname]?.updatedAt || UPDATED_AT;
+}
+
+function renderSeoPage(page, lang = 'fr') {
+  return renderSeoPageDocument(page, lang).replaceAll('href="/app"', `href="/app?lang=${lang}"`);
 }
 
 let landingTemplate;
@@ -703,4 +716,4 @@ function renderHomePage(lang) {
   return html;
 }
 
-module.exports = { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexableBasePaths, getIndexablePaths, renderSeoPage, renderHomePage, renderNotFound };
+module.exports = { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexableBasePaths, getIndexablePaths, getModifiedDate, renderSeoPage, renderHomePage, renderNotFound };

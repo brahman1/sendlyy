@@ -59,7 +59,24 @@ export default {
       return redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`);
     }
 
-    if ((request.method === 'GET' || request.method === 'HEAD') && url.searchParams.has('lang')) {
+    // Recover clients that cached the former permanent redirect from
+    // /app?lang=en to /en/app (and the equivalent sender URL).
+    const localizedAppMatch = url.pathname.match(/^\/(fr|en|es|de|pt|it|zh|ja|ar)\/app$/);
+    if (localizedAppMatch) {
+      const params = new URLSearchParams(url.search);
+      params.set('lang', localizedAppMatch[1]);
+      return redirect(`/app?${params.toString()}`, 302);
+    }
+
+    const localizedSenderMatch = url.pathname.match(/^\/(fr|en|es|de|pt|it|zh|ja|ar)\/s\/(\d{6})$/);
+    if (localizedSenderMatch) {
+      const params = new URLSearchParams(url.search);
+      params.set('lang', localizedSenderMatch[1]);
+      return redirect(`/s/${localizedSenderMatch[2]}?${params.toString()}`, 302);
+    }
+
+    const isOperationalRoute = url.pathname === '/app' || /^\/s\/\d{6}$/.test(url.pathname);
+    if ((request.method === 'GET' || request.method === 'HEAD') && !isOperationalRoute && url.searchParams.has('lang')) {
       const lang = url.searchParams.get('lang');
       if (LANGUAGES.has(lang)) {
         url.searchParams.delete('lang');
@@ -105,7 +122,11 @@ export default {
     const senderMatch = url.pathname.match(/^\/s\/(\d{6})$/);
     if (senderMatch) {
       const status = await env.ROOMS.getByName(senderMatch[1]).fetch('https://room.internal/status');
-      if (!status.ok) return redirect('/?expired=1', 302);
+      if (!status.ok) {
+        const lang = url.searchParams.get('lang');
+        const homePath = lang && LANGUAGES.has(lang) && lang !== 'fr' ? `/${lang}` : '/';
+        return redirect(`${homePath}?expired=1`, 302);
+      }
       return asset(env, request, '/sender.html', { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
     }
 
