@@ -580,6 +580,11 @@
     };
   }
 
+  // File names and shared text come from the other device: always escape them.
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  }
+
   // ── Cards ─────────────────────────────────────────────────────────────────────
   function isImage(meta) {
     if (!meta) return false;
@@ -595,7 +600,7 @@
     card.innerHTML = `
       <div class="file-icon">${emoji(meta)}</div>
       <div class="meta">
-        <div class="name" title="${meta.name}">${meta.name}</div>
+        <div class="name" title="${esc(meta.name)}">${esc(meta.name)}</div>
         <div class="size">⏳ ${fmt(meta.size)}</div>
       </div>
       <div class="progress-bar-wrap"><div class="progress-bar"></div></div>
@@ -611,7 +616,7 @@
         card.innerHTML = `
           <div class="file-icon">📝</div>
           <div class="meta" style="flex:1;">
-            <div class="name" style="font-size:0.8rem; color:var(--text); white-space:pre-wrap; word-break:break-word; max-height: 80px; overflow-y: auto; line-height: 1.4;">${text}</div>
+            <div class="name" style="font-size:0.8rem; color:var(--text); white-space:pre-wrap; word-break:break-word; max-height: 80px; overflow-y: auto; line-height: 1.4;">${esc(text)}</div>
             <div class="size" data-i18n="appSharedText">${t('appSharedText')}</div>
           </div>
           <div style="display:flex; flex-direction:row; gap:8px; align-items:center; margin: 0 12px 12px;">
@@ -662,13 +667,13 @@
     const url   = URL.createObjectURL(blob);
     const isImg = isImage(meta);
     card.innerHTML = `
-      ${isImg ? `<img class="preview" src="${url}" alt="${meta.name}" loading="lazy" />`
+      ${isImg ? `<img class="preview" src="${url}" alt="${esc(meta.name)}" loading="lazy" />`
                : `<div class="file-icon">${emoji(meta)}</div>`}
       <div class="meta">
-        <div class="name" title="${meta.name}">${meta.name}</div>
+        <div class="name" title="${esc(meta.name)}">${esc(meta.name)}</div>
         <div class="size">${fmt(meta.size)}</div>
       </div>
-      <a class="download-btn" href="${url}" download="${meta.name}">
+      <a class="download-btn" href="${url}" download="${esc(meta.name)}">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
