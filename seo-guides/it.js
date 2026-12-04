@@ -386,5 +386,62 @@ module.exports = {
       ['Ho seguito tutto e non funziona ancora', 'Prova l’hotspot anche se sei su una rete domestica: alcuni router hanno l’isolamento attivo. Se il problema resta, prova un altro browser aggiornato.'],
       ['Devo cambiare impostazioni del router?', 'Non è necessario. L’hotspot del telefono evita qualsiasi modifica alla rete.']
     ]
+  },
+
+  '/comparatif-localsend-pairdrop-snapdrop': {
+    updatedAt,
+    eyebrow: 'Confronto',
+    title: 'Sendlyy, LocalSend, PairDrop o Snapdrop: quale scegliere?',
+    heading: 'Sendlyy, LocalSend, PairDrop e Snapdrop: un confronto onesto',
+    description: 'Confronto onesto tra quattro strumenti gratuiti per trasferire file senza cavo: installazione, rilevamento dei dispositivi, uso offline e reti bloccate.',
+    lead: 'Sendlyy, LocalSend, PairDrop e Snapdrop servono tutti a inviare file da un dispositivo all’altro senza cavo e senza account. Però non funzionano allo stesso modo, e la scelta migliore dipende dalla tua situazione: puoi installare un’app? Hai internet? La tua rete lascia passare le connessioni dirette? Se cerchi un’alternativa a Snapdrop o sei indeciso tra LocalSend e PairDrop, questo confronto risponde con franchezza, anche quando un altro strumento fa meglio di Sendlyy.',
+    steps: [
+      ['Capisci se puoi installare un’app', 'Su un computer di lavoro, un PC condiviso o il telefono di un familiare, installare qualcosa è spesso impossibile o poco opportuno. In questo caso escludi LocalSend e scegli uno strumento che funzioni nel browser.'],
+      ['Verifica se hai internet', 'Senza alcuna connessione a internet funziona solo LocalSend, perché rileva i dispositivi direttamente sulla rete locale. Sendlyy, PairDrop e Snapdrop hanno bisogno di internet per aprire la pagina e mettere in contatto i dispositivi.'],
+      ['Tieni conto della rete', 'Le reti Wi-Fi per ospiti, degli hotel o aziendali bloccano spesso le connessioni dirette. In quel caso Sendlyy si rifiuta di far passare i tuoi file da un server e ti propone l’hotspot del telefono; PairDrop può usare un relay, a seconda dell’istanza.'],
+      ['Fai una prova con un file piccolo', 'Qualunque strumento usi, invia prima una foto per verificare che i due dispositivi si vedano, poi avvia l’invio più pesante tenendo gli schermi accesi.']
+    ],
+    sections: [
+      {
+        title: 'La tabella di confronto',
+        paragraphs: ['La tabella riassume le differenze che contano quando devi inviare un file. I quattro strumenti sono gratuiti e nessuno richiede un account. Le funzioni degli altri progetti possono cambiare: controlla il loro sito ufficiale prima di decidere.'],
+        table: {
+          caption: 'Confronto tra Sendlyy, LocalSend, PairDrop e Snapdrop',
+          head: ['Criterio', 'Sendlyy', 'LocalSend', 'PairDrop', 'Snapdrop'],
+          rows: [
+            ['Installazione', 'Nessuna, nel browser', 'App su ogni dispositivo', 'Nessuna, nel browser (installabile)', 'Nessuna, nel browser'],
+            ['Trovare l’altro dispositivo', 'Codice QR o codice di 6 cifre', 'Rilevamento automatico sulla rete locale', 'Rilevamento automatico, dispositivi abbinati o codice stanza', 'Rilevamento automatico sulla stessa rete'],
+            ['Senza connessione a internet', 'No', 'Sì, solo rete locale', 'No', 'No'],
+            ['Rete che blocca la connessione diretta', 'Nessun relay: il file non passa mai da un server', 'I dispositivi devono vedersi sulla rete locale', 'Relay possibile a seconda dell’istanza', 'Dipende dall’istanza'],
+            ['Condivisione di testo', 'Sì', 'Sì', 'Sì', 'Sì'],
+            ['Account', 'Nessuno', 'Nessuno', 'Nessuno', 'Nessuno'],
+            ['Codice sorgente', 'Non pubblicato', 'Open source', 'Open source', 'Open source']
+          ]
+        }
+      },
+      {
+        title: 'Quando scegliere Sendlyy',
+        paragraphs: ['Sendlyy è adatto all’invio occasionale tra due dispositivi che non si conoscono: da un iPhone a un PC Windows, dal telefono di un amico al tuo, da un computer fisso a uno smartphone. Basta aprire il sito, inquadrare il codice QR o digitare il codice di sei cifre. Niente da installare, niente da configurare.', 'I file passano direttamente da un browser all’altro. Sendlyy non li conserva e non li inoltra tramite relay: se la rete impedisce la connessione diretta, l’invio fallisce con una spiegazione invece di transitare da un server.']
+      },
+      {
+        title: 'Quando è meglio LocalSend',
+        paragraphs: ['LocalSend è un’app open source per Windows, macOS, Linux, Android e iOS. Una volta installata sui tuoi dispositivi, li trova automaticamente e funziona anche senza internet, per esempio sulla rete di un router offline o sull’hotspot di un telefono. Per i trasferimenti quotidiani tra i tuoi dispositivi è un’ottima scelta.']
+      },
+      {
+        title: 'Quando è meglio PairDrop o Snapdrop',
+        paragraphs: ['Snapdrop ha reso popolare il trasferimento nel browser: i dispositivi che aprono la pagina sulla stessa rete compaiono automaticamente. PairDrop, progetto open source nato da Snapdrop, aggiunge l’abbinamento permanente dei dispositivi, stanze accessibili con un codice e un relay quando la connessione diretta fallisce. Se accetti che un server relay trasporti i tuoi file cifrati su una rete difficile, PairDrop può riuscire dove Sendlyy si ferma.']
+      },
+      {
+        title: 'Cosa Sendlyy non fa',
+        paragraphs: ['Sendlyy non rileva i dispositivi vicini: serve un codice QR o un codice numerico. Non funziona offline e non aggira una rete che blocca il peer-to-peer, per scelta, affinché nessun file passi da un server. In questo caso l’hotspot del telefono risolve quasi sempre il problema.'],
+        links: [{ label: 'Leggi la guida alla risoluzione dei problemi', href: '/it/depannage-connexion-webrtc' }]
+      }
+    ],
+    faq: [
+      ['Qual è lo strumento più veloce?', 'Sulla stessa rete Wi-Fi tutti e quattro usano una connessione diretta e la velocità dipende soprattutto dalla rete. Un relay, quando viene usato, è in genere più lento di una connessione diretta.'],
+      ['Quale protegge meglio i miei file?', 'Tutti e quattro cifrano gli scambi. La differenza sta nel percorso: Sendlyy e LocalSend non fanno mai passare il file da un server relay.'],
+      ['Posso inviare da un iPhone a un PC Windows?', 'Sì, con tutti e quattro gli strumenti. Senza installare nulla, Sendlyy, PairDrop e Snapdrop funzionano in Safari e nel browser del PC.'],
+      ['Perché Sendlyy non usa un relay?', 'Un relay costa denaro e fa transitare i tuoi file da un server. Sendlyy resta gratuito e rigorosamente diretto, anche a costo di proporti un’altra soluzione di rete quando la connessione non riesce.']
+    ]
   }
 };

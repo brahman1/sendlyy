@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const GUIDE_PATHS = [
   '/transfert-fichier-iphone-vers-pc', '/transfert-photo-iphone-pc', '/transfert-fichier-android-pc',
   '/alternative-airdrop-windows', '/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone',
-  '/partage-texte-entre-appareils', '/depannage-connexion-webrtc'
+  '/partage-texte-entre-appareils', '/depannage-connexion-webrtc', '/comparatif-localsend-pairdrop-snapdrop'
 ];
 const LANGUAGES = ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar'];
 const INDEXABLE = new Set(['/', ...GUIDE_PATHS, '/aide', '/a-propos', '/privacy', '/terms', '/contact']);
@@ -23,6 +23,7 @@ function bodyText(guide) {
     guide.lead,
     ...(guide.steps || []).flat(),
     ...(guide.sections || []).flatMap(section => [section.title, ...(section.paragraphs || []), ...(section.bullets || [])]),
+    ...(guide.sections || []).flatMap(section => section.table ? section.table.rows.flat() : []),
     ...(guide.faq || []).flat()
   ].join(' ');
 }
@@ -62,6 +63,14 @@ function check(lang) {
         const base = lang === 'fr' ? link.href : link.href.replace(new RegExp(`^/${lang}(?=/|$)`), '') || '/';
         assert.ok(INDEXABLE.has(base) && link.href === localizedPath(base, lang), `${where}: link ${link.href} must be a localized indexable path`);
       }
+    }
+    if (pathname === '/comparatif-localsend-pairdrop-snapdrop') {
+      const tables = guide.sections.filter(section => section.table).map(section => section.table);
+      assert.equal(tables.length, 1, `${where}: exactly one comparison table expected`);
+      const [table] = tables;
+      assert.ok(table.caption && table.head.length === 5 && table.head.slice(1).join() === 'Sendlyy,LocalSend,PairDrop,Snapdrop', `${where}: table head must be [criterion, Sendlyy, LocalSend, PairDrop, Snapdrop]`);
+      assert.ok(table.rows.length >= 6, `${where}: at least 6 table rows expected`);
+      for (const row of table.rows) assert.ok(row.length === 5 && row.every(cell => typeof cell === 'string' && cell.trim()), `${where}: each row needs a label and 4 cells`);
     }
     assert.ok(Array.isArray(guide.faq) && guide.faq.length >= 4, `${where}: at least 4 FAQ entries expected`);
     for (const item of guide.faq) assert.ok(Array.isArray(item) && item.length === 2 && item.every(Boolean), `${where}: FAQ entry must be [question, answer]`);

@@ -135,3 +135,14 @@ h1 { max-width: 900px; margin: 0; color: #fff; font-size: clamp(2.6rem, 6vw, 4.2
 .guide-shot figcaption { color: var(--muted); font-size: .9rem; line-height: 1.5; }
 .guide-shot-received { grid-column: 1 / -1; }
 @media (max-width: 640px) { .guide-shots { grid-template-columns: 1fr; } }
+
+/* Comparison table in guides */
+.table-wrap { margin-top: 22px; overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
+.table-wrap:focus-visible { outline: 2px solid var(--primary, #6c63ff); outline-offset: 3px; }
+.compare-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .9rem; line-height: 1.45; }
+.compare-table caption { padding: 14px 16px 4px; color: var(--muted); font-size: .85rem; text-align: start; caption-side: top; }
+.compare-table th, .compare-table td { padding: 12px 14px; border-top: 1px solid var(--border); text-align: start; vertical-align: top; }
+.compare-table thead th { border-top: 0; color: #fff; font-weight: 700; }
+.compare-table tbody th { color: #cbd5e1; font-weight: 600; }
+.compare-table td { color: #aab4c5; }
+.compare-table .is-own { background: rgba(108, 99, 255, .1); color: #fff; }

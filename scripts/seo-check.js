@@ -41,7 +41,7 @@ async function run() {
   await waitForServer();
   const basePaths = ['/', ...SEO_PAGES.keys()];
   const allPaths = getIndexablePaths();
-  assert.equal(allPaths.length, 126, '126 URL indexables attendues');
+  assert.equal(allPaths.length, 135, '135 URL indexables attendues');
   const internalLinks = new Set();
   const guideImages = new Set();
 
@@ -63,6 +63,10 @@ async function run() {
         assert.ok(html.includes(`href="/app?lang=${lang}"`), `${pathname}: application doit conserver la langue`);
         assert.ok(!html.includes('href="/app"'), `${pathname}: lien application sans langue`);
         assert.ok(html.includes(`"dateModified":"${getModifiedDate(basePath, lang)}"`), `${pathname}: date JSON-LD incorrecte`);
+      }
+      if (basePath === '/comparatif-localsend-pairdrop-snapdrop') {
+        assert.match(html, /<table class="compare-table">/, `${pathname}: tableau comparatif absent`);
+        for (const name of ['LocalSend', 'PairDrop', 'Snapdrop']) assert.ok(html.includes(`<th scope="col">${name}</th>`), `${pathname}: colonne ${name} absente`);
       }
       if (basePath === '/transfert-photo-iphone-pc' && ['fr', 'en'].includes(lang)) {
         assert.match(html, /HEIC/);
@@ -92,7 +96,7 @@ async function run() {
         assert.match(html, /class=["']nav-logo["']/, `${pathname}: navigation harmonisée absente`);
         assert.match(html, /class=["']nav-right["']/, `${pathname}: actions de navigation harmonisées absentes`);
         assert.match(html, /class=["']footer-inner["']/, `${pathname}: pied de page harmonisé absent`);
-        assert.ok(html.includes('/content.css?v=20261204-1'), `${pathname}: feuille de style harmonisée absente`);
+        assert.ok(html.includes('/content.css?v=20261204-2'), `${pathname}: feuille de style harmonisée absente`);
       }
       if (SEO_PAGES.get(basePath)?.kind === 'guide') {
         const article = html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)?.[1] || '';
