@@ -596,11 +596,16 @@
   
   const textInput = document.getElementById('text-input');
   const addTextBtn = document.getElementById('add-text-btn');
+  const sharedTextFiles = new WeakSet();
+  // Name shown on this page only; the transmitted name stays "Texte_Partage.txt".
+  const displayName = (file) => sharedTextFiles.has(file) ? t('appSharedText') : file.name;
   if (addTextBtn && textInput) {
     addTextBtn.addEventListener('click', () => {
       const txt = textInput.value.trim();
       if (!txt) return;
+      // The receiver detects shared text by this exact file name: keep it unchanged.
       const file = new File([txt], "Texte_Partage.txt", { type: "text/plain" });
+      sharedTextFiles.add(file);
       selectedFiles.push(file);
       updateBatchUI();
       textInput.value = '';
@@ -649,11 +654,14 @@
       item.innerHTML = `
         ${thumbHtml}
         <div class="file-item-info">
-          <div class="file-item-name" title="${file.name}">${file.name}</div>
+          <div class="file-item-name"></div>
           <div class="file-item-size">${fmt(file.size)}</div>
         </div>
         <button class="file-item-del" aria-label="${t('senderDeleteFile')}">✕</button>
       `;
+
+      const nameEl = item.querySelector('.file-item-name');
+      nameEl.textContent = nameEl.title = displayName(file);
 
       item.querySelector('.file-item-del').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -761,7 +769,7 @@
       sendLabel.textContent = t('senderSendingBatch')
         .replace('{current}', batchCurrentIndex + 1)
         .replace('{total}', totalFiles)
-        .replace('{name}', file.name);
+        .replace('{name}', displayName(file));
 
       let buffer = null;
       let uint8 = null;
