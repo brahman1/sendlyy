@@ -101,7 +101,8 @@ export default {
       return redirect(`/s/${localizedSenderMatch[2]}?${params.toString()}`, 302);
     }
 
-    const isOperationalRoute = url.pathname === '/app' || /^\/s\/\d{6}$/.test(url.pathname);
+    // API calls carry ?lang= for the room language and counters: never redirect them to /<lang>/api/...
+    const isOperationalRoute = url.pathname === '/app' || /^\/s\/\d{6}$/.test(url.pathname) || url.pathname.startsWith('/api/');
     if ((request.method === 'GET' || request.method === 'HEAD') && !isOperationalRoute && url.searchParams.has('lang')) {
       const lang = url.searchParams.get('lang');
       if (LANGUAGES.has(lang)) {
