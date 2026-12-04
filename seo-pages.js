@@ -448,7 +448,7 @@ function renderSeoPageLegacy(page) {
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/content.css?v=20260831-1">
+  <link rel="stylesheet" href="/content.css?v=20261204-1">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Sendlyy">
   <meta property="og:locale" content="fr_FR">
@@ -506,7 +506,7 @@ function renderSeoPageLegacy(page) {
 }
 
 function renderNotFound() {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow"><title>Page introuvable | Sendlyy</title><link rel="stylesheet" href="/content.css?v=20260831-1"><link rel="icon" href="/favicon.ico"></head><body><main class="not-found"><p class="eyebrow">Erreur 404</p><h1>Cette page n’existe pas</h1><p>Le lien est peut-être ancien ou incomplet.</p><div class="hero-actions"><a class="button" href="/">Retour à l’accueil</a><a class="text-link" href="/aide">Consulter l’aide</a></div></main></body></html>`;
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow"><title>Page introuvable | Sendlyy</title><link rel="stylesheet" href="/content.css?v=20261204-1"><link rel="icon" href="/favicon.ico"></head><body><main class="not-found"><p class="eyebrow">Erreur 404</p><h1>Cette page n’existe pas</h1><p>Le lien est peut-être ancien ou incomplet.</p><div class="hero-actions"><a class="button" href="/">Retour à l’accueil</a><a class="text-link" href="/aide">Consulter l’aide</a></div></main></body></html>`;
 }
 
 const NEW_GUIDE_TITLES = {
@@ -615,6 +615,44 @@ function renderLanguageOptions(pathname, currentLang) {
   return LANGUAGES.map(lang => `<option value="${localizedPath(pathname, lang)}"${lang === currentLang ? ' selected' : ''}>${LANGUAGE_NAMES[lang]}</option>`).join('');
 }
 
+// Localized screenshots shown in every guide (public/guides/<lang>-<shot>.webp).
+const OG_IMAGE_ALT = {
+  fr: 'Sendlyy — transfert direct de fichiers entre appareils', en: 'Sendlyy — direct file transfer between devices',
+  es: 'Sendlyy — transferencia directa de archivos entre dispositivos', de: 'Sendlyy — direkte Dateiübertragung zwischen Geräten',
+  pt: 'Sendlyy — transferência direta de arquivos entre aparelhos', it: 'Sendlyy — trasferimento diretto di file tra dispositivi',
+  zh: 'Sendlyy — 设备之间直接传输文件', ja: 'Sendlyy — デバイス間でファイルを直接転送', ar: 'Sendlyy — نقل الملفات مباشرة بين الأجهزة'
+};
+const GUIDE_SHOTS = [
+  { name: 'choice', width: 780, height: 600 },
+  { name: 'send', width: 780, height: 600 },
+  { name: 'received', width: 1024, height: 576 }
+];
+const GUIDE_SHOT_TEXT = {
+  fr: ['Sendlyy en images', ['Sur la page d’accueil, choisissez Recevoir sur l’appareil qui reçoit et Envoyer sur l’autre.', 'Sur le téléphone, sélectionnez des photos ou ajoutez un texte, puis touchez Envoyer.', 'Sur l’ordinateur, les fichiers et le texte reçus s’affichent avec Télécharger et Copier.']],
+  en: ['Sendlyy in pictures', ['On the home page, choose Receive on the receiving device and Send on the other one.', 'On the phone, select photos or add a text, then tap Send.', 'On the computer, received files and text appear with Download and Copy buttons.']],
+  es: ['Sendlyy en imágenes', ['En la página de inicio, elige Recibir en el dispositivo que recibe y Enviar en el otro.', 'En el móvil, selecciona fotos o añade un texto y toca Enviar.', 'En el ordenador, los archivos y el texto recibidos aparecen con los botones Descargar y Copiar.']],
+  de: ['Sendlyy in Bildern', ['Wähle auf der Startseite „Empfangen“ auf dem empfangenden Gerät und „Senden“ auf dem anderen.', 'Wähle auf dem Handy Fotos aus oder füge einen Text hinzu und tippe dann auf „Senden“.', 'Auf dem Computer erscheinen empfangene Dateien und Texte mit „Herunterladen“ und „Kopieren“.']],
+  pt: ['Sendlyy em imagens', ['Na página inicial, escolha Receber no aparelho que recebe e Enviar no outro.', 'No celular, selecione fotos ou adicione um texto e toque em Enviar.', 'No computador, os arquivos e o texto recebidos aparecem com os botões Baixar e Copiar.']],
+  it: ['Sendlyy per immagini', ['Nella pagina iniziale scegli Ricevi sul dispositivo che riceve e Invia sull’altro.', 'Sul telefono seleziona le foto o aggiungi un testo, poi tocca Invia.', 'Sul computer i file e il testo ricevuti compaiono con i pulsanti Scarica e Copia.']],
+  zh: ['图解 Sendlyy', ['在首页上，接收的设备选择“接收”，另一台设备选择“发送”。', '在手机上选择照片或添加文字，然后点“发送”。', '电脑上会显示收到的文件和文字，并提供“下载”和“复制”按钮。']],
+  ja: ['画像で見る Sendlyy', ['トップページで、受け取る側のデバイスは「受信」、もう一方は「送信」を選びます。', 'スマホで写真を選ぶかテキストを追加して、「送信」をタップします。', 'パソコンに、受信したファイルとテキストが「ダウンロード」「コピー」ボタン付きで表示されます。']],
+  ar: ['Sendlyy بالصور', ['في الصفحة الرئيسية، اختر «استقبال» على الجهاز المستقبِل و«إرسال» على الجهاز الآخر.', 'على الهاتف، اختر الصور أو أضف نصًا ثم اضغط «إرسال».', 'على الحاسوب، تظهر الملفات والنصوص المستلمة مع زرّي «تحميل» و«نسخ».']]
+};
+
+function guideShotPath(lang, name) {
+  return `/guides/${lang}-${name}.webp`;
+}
+
+function renderGuideShots(lang) {
+  const text = GUIDE_SHOT_TEXT[lang];
+  if (!text) return '';
+  const available = GUIDE_SHOTS.filter(shot => fs.existsSync(path.join(__dirname, 'public', guideShotPath(lang, shot.name))));
+  if (available.length !== GUIDE_SHOTS.length) return '';
+  const [title, captions] = text;
+  const figures = GUIDE_SHOTS.map((shot, index) => `<figure class="guide-shot guide-shot-${shot.name}"><img src="${guideShotPath(lang, shot.name)}" width="${shot.width}" height="${shot.height}" alt="${escapeHtml(captions[index])}" loading="lazy" decoding="async"><figcaption>${escapeHtml(captions[index])}</figcaption></figure>`).join('');
+  return `<section class="content-section" aria-labelledby="shots-title"><h2 id="shots-title">${escapeHtml(title)}</h2><div class="guide-shots">${figures}</div></section>`;
+}
+
 function renderSeoPageDocument(page, lang = 'fr') {
   const p = localizePage(page, lang);
   const i = I18N[lang] || I18N.en;
@@ -625,9 +663,10 @@ function renderSeoPageDocument(page, lang = 'fr') {
   const localLink = pathname => localizedPath(pathname, lang);
   const steps = p.steps?.length ? `<section class="content-section" aria-labelledby="steps-title"><p class="section-kicker">${escapeHtml(c.threeSteps)}</p><h2 id="steps-title">${escapeHtml(c.howTo)}</h2><ol class="steps">${p.steps.map(([title, body], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p></div></li>`).join('')}</ol></section>` : '';
   const sections = p.sections.map((section, index) => `<section class="content-section" aria-labelledby="section-${index}"><h2 id="section-${index}">${escapeHtml(section.title)}</h2>${section.paragraphs.map(body => `<p>${escapeHtml(body)}</p>`).join('')}${section.bullets?.length ? `<ul class="check-list">${section.bullets.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}${section.links?.length ? `<div class="action-links">${section.links.map(link => `<a class="button secondary" href="${escapeHtml(link.href)}" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`).join('')}</div>` : ''}</section>`).join('');
+  const shots = page.kind === 'guide' ? renderGuideShots(lang) : '';
   const faq = p.faq?.length ? `<section class="content-section" aria-labelledby="faq-title"><h2 id="faq-title">${escapeHtml(c.faq)}</h2><div class="faq-list">${p.faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</div></section>` : '';
   const related = p.related?.length ? `<aside class="related" aria-labelledby="related-title"><h2 id="related-title">${escapeHtml(c.related)}</h2><div class="related-grid">${p.related.map(pathname => `<a href="${localLink(pathname)}">${escapeHtml(localizedTitle(SEO_PAGES.get(pathname), lang))}<span>${escapeHtml(c.read)}</span></a>`).join('')}</div></aside>` : '';
-  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.title)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20260831-1"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(p.title)}"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(p.title)}"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="nav-logo" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}">📡 Send<span class="dot">lyy</span></a><div class="nav-right"><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="nav-cta" href="/app">${escapeHtml(c.launch)} →</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer" role="contentinfo"><div class="footer-inner"><span>${escapeHtml(i.footerRights)}</span><nav class="footer-links" aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a><a href="/app">${escapeHtml(i.footerApp)}</a></nav></div></footer></body></html>`;
+  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.title)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20261204-1"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(p.title)}"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(OG_IMAGE_ALT[lang] || OG_IMAGE_ALT.en)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(p.title)}"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="nav-logo" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}">📡 Send<span class="dot">lyy</span></a><div class="nav-right"><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="nav-cta" href="/app">${escapeHtml(c.launch)} →</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${shots}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer" role="contentinfo"><div class="footer-inner"><span>${escapeHtml(i.footerRights)}</span><nav class="footer-links" aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a><a href="/app">${escapeHtml(i.footerApp)}</a></nav></div></footer></body></html>`;
 }
 
 function getModifiedDate(pathname, lang = 'fr') {
@@ -683,6 +722,7 @@ function renderHomePage(lang) {
   html = replaceMeta(html, 'property', 'og:url', canonical);
   html = replaceMeta(html, 'name', 'twitter:title', plainTitle);
   html = replaceMeta(html, 'name', 'twitter:description', i.heroSub);
+  html = replaceMeta(html, 'property', 'og:image:alt', OG_IMAGE_ALT[lang] || OG_IMAGE_ALT.en);
   html = html.replace(/(<link\s+rel=["']canonical["']\s+href=["'])[^"']*(["'][^>]*>)/i, `$1${canonical}$2`);
 
   const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${canonical}#website`, name: SITE_NAME, alternateName: ['Sendlyy App'], url: canonical, inLanguage: LANGUAGE_LOCALES[lang] };

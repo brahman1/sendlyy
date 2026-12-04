@@ -1,5 +1,6 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
+const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getIndexablePaths, getModifiedDate } = require('../seo-pages');
 const { I18N } = require('../public/i18n');
@@ -42,10 +43,12 @@ async function run() {
   const allPaths = getIndexablePaths();
   assert.equal(allPaths.length, 126, '126 URL indexables attendues');
   const internalLinks = new Set();
+  const guideImages = new Set();
 
   for (const lang of LANGUAGES) {
     const titles = new Set();
     const descriptions = new Set();
+    const bodies = new Map();
     for (const basePath of basePaths) {
       const pathname = localizedPath(basePath, lang);
       const response = await fetch(`${localOrigin}${pathname}`, { redirect: 'manual' });
@@ -89,7 +92,26 @@ async function run() {
         assert.match(html, /class=["']nav-logo["']/, `${pathname}: navigation harmonisée absente`);
         assert.match(html, /class=["']nav-right["']/, `${pathname}: actions de navigation harmonisées absentes`);
         assert.match(html, /class=["']footer-inner["']/, `${pathname}: pied de page harmonisé absent`);
-        assert.ok(html.includes('/content.css?v=20260831-1'), `${pathname}: feuille de style harmonisée absente`);
+        assert.ok(html.includes('/content.css?v=20261204-1'), `${pathname}: feuille de style harmonisée absente`);
+      }
+      if (SEO_PAGES.get(basePath)?.kind === 'guide') {
+        const article = html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)?.[1] || '';
+        const body = article.replace(/<figure[\s\S]*?<\/figure>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+        const cjk = (body.match(/[぀-ヿ㐀-鿿]/g) || []).length;
+        const words = body.replace(/[぀-ヿ㐀-鿿]/g, ' ').split(/\s+/).filter(Boolean).length + Math.round(cjk / 2.5);
+        assert.ok(words >= 500, `${pathname}: corps trop court (${words} mots)`);
+        assert.ok(!bodies.has(body), `${pathname}: corps identique à ${bodies.get(body)}`);
+        bodies.set(body, pathname);
+        assert.notEqual(getModifiedDate(basePath, lang), '2026-08-24', `${pathname}: updatedAt propre au guide absent`);
+        for (const img of article.matchAll(/<img\b[^>]*>/gi)) {
+          const alt = img[0].match(/\balt=["']([^"']*)["']/i)?.[1]?.trim();
+          const src = img[0].match(/\bsrc=["']([^"']+)["']/i)?.[1];
+          assert.ok(alt, `${pathname}: image sans alt`);
+          assert.ok(src?.startsWith('/guides/') && fs.existsSync(path.join(__dirname, '..', 'public', src)), `${pathname}: image introuvable ${src}`);
+          assert.match(img[0], /\bwidth=["']\d+["'][^>]*\bheight=["']\d+["']|\bheight=["']\d+["'][^>]*\bwidth=["']\d+["']/i, `${pathname}: dimensions d’image absentes`);
+          guideImages.add(src);
+        }
+        assert.equal((article.match(/<img\b/gi) || []).length, 3, `${pathname}: 3 captures attendues`);
       }
       if (basePath === '/') {
         assert.match(html, /id=["']transfer-choice["']/, `${pathname}: choix envoyer/recevoir absent`);
@@ -119,6 +141,12 @@ async function run() {
         if (match[1].startsWith('/') && !match[1].startsWith('//')) internalLinks.add(match[1].split(/[?#]/)[0] || '/');
       }
     }
+  }
+
+  for (const src of guideImages) {
+    const response = await fetch(`${localOrigin}${src}`);
+    assert.equal(response.status, 200, `${src}: capture non servie`);
+    assert.match(response.headers.get('content-type') || '', /image\/webp/, `${src}: type MIME incorrect`);
   }
 
   for (const pathname of internalLinks) {
