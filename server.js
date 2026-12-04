@@ -2,6 +2,7 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const http = require('http');
 const path = require('path');
+const fs = require('fs');
 const { SITE_ORIGIN, SEO_PAGES, LANGUAGES, LANGUAGE_LOCALES, localizedPath, getModifiedDate, renderSeoPage, renderHomePage, renderNotFound } = require('./seo-pages');
 
 const app    = express();
@@ -28,9 +29,10 @@ function getCanonicalHost(req) {
 // Map<roomId, { receiver: WebSocket|null, sender: WebSocket|null, createdAt: number, disconnectTimer: Timeout|null }>
 const rooms = new Map();
 
-function createRoom() {
+function createRoom(lang) {
   const id = Math.floor(100000 + Math.random() * 900000).toString(); // e.g. "123456"
-  rooms.set(id, { receiver: null, sender: null, createdAt: Date.now(), senderDisconnectTimer: null });
+  // The receiver's language opens the sender page in the same language (no ?lang= in the link).
+  rooms.set(id, { receiver: null, sender: null, createdAt: Date.now(), senderDisconnectTimer: null, lang: LANGUAGES.includes(lang) ? lang : null });
   return id;
 }
 
@@ -152,7 +154,7 @@ app.get('/api/version', (_req, res) => {
 
 app.get('/api/room/new', (req, res) => {
   res.set('X-Robots-Tag', 'noindex, nofollow');
-  const id   = createRoom();
+  const id   = createRoom(req.query.lang);
   const host = getCanonicalHost(req);
   const url  = `${host}/s/${id}`;
   console.log(`[room] created ${id} → ${url}`);
@@ -192,7 +194,9 @@ app.get('/s/:roomId', (req, res) => {
   if (!room) {
     return res.redirect('/?expired=1');
   }
-  res.sendFile(path.join(__dirname, 'public', 'sender.html'));
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'sender.html'), 'utf8');
+  if (!room.lang) return res.type('html').send(html);
+  res.type('html').send(html.replace(/<html\b[^>]*>/i, `<html lang="${room.lang}" dir="${room.lang === 'ar' ? 'rtl' : 'ltr'}" data-room-lang="${room.lang}">`));
 });
 
 app.use('/api', (_req, res) => {
@@ -275,6 +279,10 @@ wss.on('connection', (ws, request) => {
       case 'answer':        safeSend(room.sender,   msg); break;
       case 'ice-candidate':
         safeSend(myRole === 'sender' ? room.receiver : room.sender, msg); break;
+      case 'set-lang':
+        // The receiver switched language: senders who open the link afterwards follow it.
+        if (myRole === 'receiver' && LANGUAGES.includes(msg.lang)) room.lang = msg.lang;
+        break;
     }
   });
 

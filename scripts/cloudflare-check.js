@@ -88,8 +88,17 @@ async function run() {
   const legacyLocalizedSender = await fetch(`${origin}/en/s/${roomId}`, { redirect: 'manual' });
   assert.equal(legacyLocalizedSender.status, 302, 'cached localized sender URL must be recovered');
   assert.equal(legacyLocalizedSender.headers.get('location'), `/s/${roomId}?lang=en`);
+  assert.doesNotMatch(await (await fetch(`${origin}/s/${roomId}`)).text(), /data-room-lang/, 'room without language must not force the sender page');
+  const arabicRoomResponse = await fetch(`${origin}/api/room/new?lang=ar`, { redirect: 'manual' });
+  assert.equal(arabicRoomResponse.status, 200, '/api/room/new?lang= must not redirect to /<lang>/api/...');
+  const arabicRoom = await arabicRoomResponse.json();
+  assert.ok(!arabicRoom.senderUrl.includes('lang='), 'sender URL must not carry ?lang=');
+  assert.match(await (await fetch(`${origin}/s/${arabicRoom.roomId}`)).text(), /<html lang="ar" dir="rtl" data-room-lang="ar">/, 'sender page must open in the receiver language');
 
   const receiver = await connect(roomId, 'receiver');
+  receiver.send(JSON.stringify({ type: 'set-lang', lang: 'de' }));
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.match(await (await fetch(`${origin}/s/${roomId}`)).text(), /data-room-lang="de"/, 'receiver language change must reach the room');
   const senderConnected = waitForMessage(receiver, 'sender-connected');
   const sender = await connect(roomId, 'sender');
   await senderConnected;

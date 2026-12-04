@@ -1423,6 +1423,10 @@ function detectLang() {
   const url = new URLSearchParams(location.search).get('lang');
   if (url && I18N[url]) return url;
 
+  // Sender page: the server sets the receiver's language on <html data-room-lang>.
+  const roomLang = document.documentElement.dataset.roomLang;
+  if (roomLang && I18N[roomLang]) return roomLang;
+
   const stored = localStorage.getItem('sendlyy_lang');
   if (stored && I18N[stored]) return stored;
 
@@ -1450,7 +1454,8 @@ function detectLang() {
 }
 
 function setLang(code) {
-  localStorage.setItem('sendlyy_lang', code);
+  // The receiver's language applies to this session only: keep the sender's own preference.
+  if (code !== document.documentElement.dataset.roomLang) localStorage.setItem('sendlyy_lang', code);
   document.documentElement.lang = code;
   document.documentElement.dir  = I18N[code] ? I18N[code].dir : 'ltr';
 }

@@ -137,7 +137,8 @@ function extractRoomCode(value) {
 }
 
 async function createRoom() {
-  const url = `${API_ORIGIN}/api/room/new`;
+  // The room keeps this language so the sender link opens in it (no ?lang= in the link).
+  const url = `${API_ORIGIN}/api/room/new?lang=${encodeURIComponent(currentLanguage)}`;
   if (Capacitor.isNativePlatform()) {
     const response = await CapacitorHttp.get({ url, headers: { Accept: 'application/json' } });
     if (response.status < 200 || response.status >= 300) throw new Error(`Room API ${response.status}`);

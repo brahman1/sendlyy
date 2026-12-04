@@ -192,7 +192,8 @@ async function run() {
   assert.match(appResponse.headers.get('x-robots-tag') || '', /noindex/);
   const appHtml = await appResponse.text();
   assert.match(appHtml, /homeLink\.href = lang === 'fr' \? '\/' : `\/\$\{lang\}`/, 'retour accueil localisé absent de l’application');
-  assert.match(appHtml, /localizedSenderUrl\.searchParams\.set\('lang', detectLang\(\)\)/, 'langue absente du lien et du QR code d’envoi');
+  assert.doesNotMatch(appHtml, /searchParams\.set\('lang'/, 'le lien et le QR code d’envoi ne doivent plus contenir ?lang=');
+  assert.match(appHtml, /\/api\/room\/new\?lang=/, 'la langue du receveur doit être transmise à la session');
   for (const lang of LANGUAGES) {
     for (const key of ['senderTextPlaceholder', 'senderAddText', 'senderDeleteFile', 'senderPaused']) {
       assert.ok(I18N[lang][key], `${lang}: traduction ${key} absente`);
@@ -203,7 +204,12 @@ async function run() {
     assert.equal(localizedApp.status, 200, `/app?lang=${lang}: statut attendu 200`);
   }
   const room = await (await fetch(`${localOrigin}/api/room/new`)).json();
-  assert.match((await fetch(`${localOrigin}/s/${room.roomId}`)).headers.get('x-robots-tag') || '', /noindex/);
+  const plainSender = await fetch(`${localOrigin}/s/${room.roomId}`);
+  assert.match(plainSender.headers.get('x-robots-tag') || '', /noindex/);
+  assert.doesNotMatch(await plainSender.text(), /data-room-lang/, 'session sans langue : page d’envoi non forcée');
+  const arabicRoom = await (await fetch(`${localOrigin}/api/room/new?lang=ar`)).json();
+  assert.ok(!arabicRoom.senderUrl.includes('lang='), 'lien d’envoi sans ?lang= attendu');
+  assert.match(await (await fetch(`${localOrigin}/s/${arabicRoom.roomId}`)).text(), /<html lang="ar" dir="rtl" data-room-lang="ar">/, 'page d’envoi pas dans la langue du receveur');
   const notFound = await fetch(`${localOrigin}/page-introuvable`);
   assert.equal(notFound.status, 404);
   assert.match(notFound.headers.get('x-robots-tag') || '', /noindex/);

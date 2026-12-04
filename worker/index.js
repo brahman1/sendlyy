@@ -63,6 +63,12 @@ async function asset(env, request, assetPath, extraHeaders = {}) {
   return withHeaders(response, extraHeaders);
 }
 
+// Opens the sender page in the receiver's language (read by detectLang in i18n.js).
+function withRoomLang(html, lang) {
+  if (!LANGUAGES.has(lang)) return html;
+  return html.replace(/<html\b[^>]*>/i, `<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-room-lang="${lang}">`);
+}
+
 function localizedPath(pathname, lang) {
   if (lang === 'fr') return pathname;
   return pathname === '/' ? `/${lang}` : `/${lang}${pathname}`;
@@ -120,9 +126,11 @@ export default {
     if (LEGACY_HTML_ROUTES.has(url.pathname)) return redirect(LEGACY_HTML_ROUTES.get(url.pathname));
 
     if (url.pathname === '/api/room/new' && request.method === 'GET') {
+      // The receiver's language is stored with the room so the sender link needs no ?lang=.
+      const roomLang = LANGUAGES.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : null;
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const roomId = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
-        const initialized = await env.ROOMS.getByName(roomId).fetch('https://room.internal/initialize', { method: 'POST' });
+        const initialized = await env.ROOMS.getByName(roomId).fetch('https://room.internal/initialize', { method: 'POST', body: JSON.stringify({ lang: roomLang }) });
         if (initialized.status === 409) continue;
         if (!initialized.ok) break;
         recordStat(env, ctx, 'room_created', url.searchParams.get('lang'));
@@ -180,7 +188,9 @@ export default {
         const homePath = lang && LANGUAGES.has(lang) && lang !== 'fr' ? `/${lang}` : '/';
         return redirect(`${homePath}?expired=1`, 302);
       }
-      return asset(env, request, '/sender.html', { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+      const { lang: roomLang } = await status.json().catch(() => ({}));
+      const page = await env.ASSETS.fetch(new Request(new URL('/sender.html', request.url)));
+      return withHeaders(new Response(withRoomLang(await page.text(), roomLang), { status: page.status, headers: page.headers }), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
     }
 
     if (url.pathname === '/app') {
@@ -216,14 +226,15 @@ export class Room {
       const currentExpiry = await this.ctx.storage.get('expiresAt');
       if (currentExpiry && currentExpiry > now) return new Response('Room already exists', { status: 409 });
       const expiresAt = now + ROOM_TTL_MS;
-      await this.ctx.storage.put({ expiresAt, senderDisconnectedAt: null });
+      const { lang } = await request.json().catch(() => ({}));
+      await this.ctx.storage.put({ expiresAt, senderDisconnectedAt: null, lang: LANGUAGES.has(lang) ? lang : null });
       await this.ctx.storage.setAlarm(expiresAt);
       return new Response(null, { status: 204 });
     }
 
     const expiresAt = await this.ctx.storage.get('expiresAt');
     if (!expiresAt || expiresAt <= now) return new Response('Room expired', { status: 404 });
-    if (url.pathname === '/status') return new Response(null, { status: 204 });
+    if (url.pathname === '/status') return Response.json({ lang: (await this.ctx.storage.get('lang')) || null });
 
     if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('Expected WebSocket upgrade', { status: 426 });
     const pair = new WebSocketPair();
@@ -276,6 +287,8 @@ export class Room {
 
     const role = socket.deserializeAttachment()?.role;
     if (!role) return;
+    // The receiver switched language: senders who open the link afterwards follow it.
+    if (message.type === 'set-lang' && role === 'receiver' && LANGUAGES.has(message.lang)) await this.ctx.storage.put('lang', message.lang);
     if (message.type === 'offer') this.send('receiver', message);
     if (message.type === 'answer') this.send('sender', message);
     if (message.type === 'ice-candidate') this.send(role === 'sender' ? 'receiver' : 'sender', message);

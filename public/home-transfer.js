@@ -26,7 +26,7 @@
       input.focus();
       return;
     }
-    const language = panel.dataset.lang || 'en';
-    location.assign(`/s/${code}?lang=${encodeURIComponent(language)}`);
+    // No ?lang=: the sender page opens in the language of the device that created the code.
+    location.assign(`/s/${code}`);
   });
 })();
