@@ -6,7 +6,8 @@ const WebSocket = require('ws');
 const port = 3198;
 const origin = `http://127.0.0.1:${port}`;
 const wrangler = path.join(__dirname, '..', 'node_modules', 'wrangler', 'bin', 'wrangler.js');
-const child = spawn(process.execPath, [wrangler, 'dev', '--port', String(port), '--local'], {
+const statsToken = 'local-stats-check-token';
+const child = spawn(process.execPath, [wrangler, 'dev', '--port', String(port), '--local', '--var', `STATS_TOKEN:${statsToken}`], {
   cwd: path.join(__dirname, '..'),
   stdio: ['ignore', 'pipe', 'pipe'],
   env: { ...process.env, NO_COLOR: '1' }
@@ -97,6 +98,27 @@ async function run() {
   assert.equal((await answerPromise).sdp, 'cloudflare-smoke-test');
   receiver.close();
   sender.close();
+
+  // Anonymous counters: strict allow-list, no identifiers, token-protected reading.
+  const postEvent = body => fetch(`${origin}/api/event`, { method: 'POST', body });
+  assert.equal((await postEvent(JSON.stringify({ event: 'transfer_ok', lang: 'ar' }))).status, 204);
+  assert.equal((await postEvent(JSON.stringify({ event: 'ice_failed', lang: 'not-a-lang' }))).status, 204);
+  assert.equal((await postEvent(JSON.stringify({ event: 'room_created' }))).status, 400, 'server-only events must be rejected from clients');
+  assert.equal((await postEvent(JSON.stringify({ event: 'anything' }))).status, 400);
+  assert.equal((await postEvent('not json')).status, 400);
+  assert.equal((await postEvent(JSON.stringify({ event: 'transfer_ok', lang: 'fr', pad: 'x'.repeat(300) }))).status, 400, 'oversized events must be rejected');
+  assert.equal((await fetch(`${origin}/api/event`)).status, 405);
+  assert.equal((await fetch(`${origin}/api/stats`)).status, 401);
+  assert.equal((await fetch(`${origin}/api/stats`, { headers: { authorization: 'Bearer wrong' } })).status, 401);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  const statsResponse = await fetch(`${origin}/api/stats?days=1`, { headers: { authorization: `Bearer ${statsToken}` } });
+  assert.equal(statsResponse.status, 200);
+  assert.match(statsResponse.headers.get('x-robots-tag') || '', /noindex/);
+  const stats = await statsResponse.json();
+  for (const event of ['room_created', 'peer_joined', 'transfer_ok', 'ice_failed']) assert.ok(stats.totals[event] >= 1, `stats: ${event} not counted`);
+  assert.ok(stats.byLang.ar?.transfer_ok >= 1, 'stats: language not kept');
+  assert.ok(stats.byLang.xx?.ice_failed >= 1, 'stats: unknown language must be stored as xx');
+  for (const row of stats.rows) assert.deepEqual(Object.keys(row).sort(), ['count', 'day', 'event', 'lang'], 'stats rows must stay aggregated');
 
   const legacy = await fetch(`${origin}/landing.html`, { redirect: 'manual' });
   assert.equal(legacy.status, 301);

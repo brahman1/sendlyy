@@ -320,6 +320,7 @@
   </div>
 
   <script src="/i18n.js?v=20261004-2"></script>
+  <script src="/connection-help.js?v=20261204-1"></script>
   <script>
   // 32 KB per chunk for maximum compatibility with older/low-spec mobile CPUs & RAM
   const CHUNK = 32 * 1024;
@@ -424,7 +425,7 @@
     ws = new WebSocket(`${proto}://${location.host}/api/room/${roomId}/websocket`);
 
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'register', role: 'sender', roomId }));
+      ws.send(JSON.stringify({ type: 'register', role: 'sender', roomId, lang: detectLang() }));
       if (pingInterval) clearInterval(pingInterval);
       pingInterval = setInterval(() => {
         if (ws && ws.readyState === WebSocket.OPEN) {
@@ -508,6 +509,7 @@
 
     dc.onopen  = () => {
       rtcReady = true;
+      SendlyyHelp.connected();
       setStatus('ok', t('senderConnected'));
       if (isBatchSending) resumeBatchFiles();
     };
@@ -531,6 +533,9 @@
         }
       } catch {}
     };
+
+    // The receiver counts failures; the sender only shows the same local-network help.
+    SendlyyHelp.watch(pc, () => dc && dc.readyState === 'open');
 
     pc.onicecandidate = ({ candidate }) => {
       if (candidate && ws && ws.readyState === WebSocket.OPEN) {

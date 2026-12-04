@@ -3,6 +3,32 @@ const LANGUAGES = new Set(['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar']
 const ROOM_TTL_MS = 15 * 60 * 1000;
 const SENDER_GRACE_MS = 15 * 1000;
 
+// Anonymous usage counters: daily totals per event and language only.
+// No IP, cookie, identifier, file name or file size is ever stored.
+const CLIENT_EVENTS = new Set(['transfer_ok', 'transfer_failed', 'ice_failed']);
+const SERVER_EVENTS = new Set(['room_created', 'peer_joined']);
+const STATS_RETENTION_DAYS = 400;
+
+function statsLang(value) {
+  return LANGUAGES.has(value) ? value : 'xx';
+}
+
+function recordStat(env, ctx, event, lang) {
+  if (!env.STATS || (!CLIENT_EVENTS.has(event) && !SERVER_EVENTS.has(event))) return Promise.resolve();
+  const task = env.STATS.getByName('global')
+    .fetch('https://stats.internal/increment', { method: 'POST', body: JSON.stringify({ event, lang: statsLang(lang) }) })
+    .catch(() => {});
+  if (ctx?.waitUntil) ctx.waitUntil(task);
+  return task;
+}
+
+function tokensMatch(given, expected) {
+  if (!given || !expected || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let index = 0; index < given.length; index += 1) diff |= given.charCodeAt(index) ^ expected.charCodeAt(index);
+  return diff === 0;
+}
+
 const LEGACY_HTML_ROUTES = new Map([
   ['/landing.html', '/'],
   ['/privacy.html', '/privacy'],
@@ -43,7 +69,7 @@ function localizedPath(pathname, lang) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const requestHost = request.headers.get('host') || url.host;
 
@@ -98,6 +124,7 @@ export default {
         const initialized = await env.ROOMS.getByName(roomId).fetch('https://room.internal/initialize', { method: 'POST' });
         if (initialized.status === 409) continue;
         if (!initialized.ok) break;
+        recordStat(env, ctx, 'room_created', url.searchParams.get('lang'));
         const publicOrigin = /^(?:localhost|127\.0\.0\.1)$/.test(url.hostname) ? url.origin : SITE_ORIGIN;
         return withHeaders(Response.json({ roomId, senderUrl: `${publicOrigin}/s/${roomId}` }), { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
       }
@@ -108,6 +135,31 @@ export default {
     if (websocketMatch) {
       if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('Expected WebSocket upgrade', { status: 426 });
       return env.ROOMS.getByName(websocketMatch[1]).fetch(request);
+    }
+
+    const apiHeaders = { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' };
+
+    if (url.pathname === '/api/event') {
+      if (request.method !== 'POST') return withHeaders(Response.json({ error: 'method-not-allowed' }, { status: 405 }), apiHeaders);
+      let body;
+      try {
+        const text = await request.text();
+        if (text.length > 200) throw new Error('too large');
+        body = JSON.parse(text);
+      } catch {
+        return withHeaders(Response.json({ error: 'bad-request' }, { status: 400 }), apiHeaders);
+      }
+      if (!CLIENT_EVENTS.has(body?.event)) return withHeaders(Response.json({ error: 'unknown-event' }, { status: 400 }), apiHeaders);
+      recordStat(env, ctx, body.event, body.lang);
+      return withHeaders(new Response(null, { status: 204 }), apiHeaders);
+    }
+
+    if (url.pathname === '/api/stats' && request.method === 'GET') {
+      const given = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!tokensMatch(given, env.STATS_TOKEN)) return withHeaders(Response.json({ error: 'unauthorized' }, { status: 401 }), apiHeaders);
+      const days = Math.min(Math.max(Number.parseInt(url.searchParams.get('days') || '30', 10) || 30, 1), STATS_RETENTION_DAYS);
+      const response = await env.STATS.getByName('global').fetch(`https://stats.internal/read?days=${days}`);
+      return withHeaders(response, apiHeaders);
     }
 
     if (url.pathname === '/api/version') {
@@ -150,8 +202,9 @@ export default {
 };
 
 export class Room {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
+    this.env = env;
   }
 
   async fetch(request) {
@@ -207,6 +260,10 @@ export class Room {
       socket.serializeAttachment({ role: message.role });
       if (message.role === 'sender') {
         await this.ctx.storage.put('senderDisconnectedAt', null);
+        if (!(await this.ctx.storage.get('senderCounted'))) {
+          await this.ctx.storage.put('senderCounted', true);
+          await recordStat(this.env, null, 'peer_joined', message.lang);
+        }
         this.send('receiver', { type: 'sender-connected' });
         this.send('sender', { type: 'receiver-ready' });
       } else if (this.sockets('sender').length) {
@@ -254,5 +311,44 @@ export class Room {
       await this.ctx.storage.put('senderDisconnectedAt', null);
     }
     await this.ctx.storage.setAlarm(expiresAt);
+  }
+}
+
+export class Stats {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS daily (day TEXT NOT NULL, event TEXT NOT NULL, lang TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, event, lang))');
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (url.pathname === '/increment' && request.method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch { return new Response(null, { status: 400 }); }
+      if (!CLIENT_EVENTS.has(body.event) && !SERVER_EVENTS.has(body.event)) return new Response(null, { status: 400 });
+      this.sql.exec('INSERT INTO daily (day, event, lang, count) VALUES (?, ?, ?, 1) ON CONFLICT (day, event, lang) DO UPDATE SET count = count + 1', today, body.event, statsLang(body.lang));
+      const cutoff = new Date(Date.now() - STATS_RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
+      this.sql.exec('DELETE FROM daily WHERE day < ?', cutoff);
+      return new Response(null, { status: 204 });
+    }
+
+    if (url.pathname === '/read') {
+      const days = Number.parseInt(url.searchParams.get('days') || '30', 10);
+      const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+      const rows = this.sql.exec('SELECT day, event, lang, count FROM daily WHERE day >= ? ORDER BY day DESC, event, lang', since).toArray();
+      const totals = {};
+      const byLang = {};
+      for (const row of rows) {
+        totals[row.event] = (totals[row.event] || 0) + row.count;
+        byLang[row.lang] = byLang[row.lang] || {};
+        byLang[row.lang][row.event] = (byLang[row.lang][row.event] || 0) + row.count;
+      }
+      return Response.json({ since, until: today, totals, byLang, rows });
+    }
+
+    return new Response(null, { status: 404 });
   }
 }

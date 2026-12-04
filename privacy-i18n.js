@@ -139,6 +139,28 @@ const PRIVACY_LINK_LABELS = {
   ar: ['سياسة خصوصية Cloudflare', 'سياسة خصوصية Google', 'التواصل مع Sendlyy']
 };
 
+// Anonymous daily counters (added December 2026). Inserted before the final
+// "retention, rights and changes" section, which keeps the resource links.
+const PRIVACY_STATS = {
+  fr: ['Dernière mise à jour : 4 décembre 2026', '8. Statistiques d’usage anonymes', 'Pour savoir si Sendlyy fonctionne, le service compte uniquement des totaux par jour : sessions créées, appareils connectés, transferts réussis ou interrompus et connexions directes impossibles, avec la langue de l’interface. Ces compteurs ne contiennent ni adresse IP, ni cookie, ni identifiant, ni nom, type ou taille de fichier, et ne permettent pas de reconnaître une personne ou un appareil. Ils sont conservés au plus 400 jours.'],
+  en: ['Last updated: December 4, 2026', '8. Anonymous usage statistics', 'To know whether Sendlyy works, the service counts daily totals only: sessions created, devices connected, completed or interrupted transfers and impossible direct connections, together with the interface language. These counters contain no IP address, cookie, identifier, or file name, type or size, and cannot be used to recognize a person or a device. They are kept for at most 400 days.'],
+  es: ['Última actualización: 4 de diciembre de 2026', '8. Estadísticas de uso anónimas', 'Para saber si Sendlyy funciona, el servicio solo cuenta totales diarios: sesiones creadas, dispositivos conectados, transferencias completadas o interrumpidas y conexiones directas imposibles, junto con el idioma de la interfaz. Estos contadores no contienen dirección IP, cookie, identificador ni nombre, tipo o tamaño de archivo, y no permiten reconocer a una persona ni un dispositivo. Se conservan como máximo 400 días.'],
+  de: ['Zuletzt aktualisiert: 4. Dezember 2026', '8. Anonyme Nutzungsstatistiken', 'Um zu wissen, ob Sendlyy funktioniert, zählt der Dienst nur Tagessummen: erstellte Sitzungen, verbundene Geräte, abgeschlossene oder abgebrochene Übertragungen und unmögliche Direktverbindungen, jeweils mit der Sprache der Oberfläche. Diese Zähler enthalten keine IP-Adresse, kein Cookie, keine Kennung und keinen Dateinamen, -typ oder -größe und lassen keine Rückschlüsse auf Personen oder Geräte zu. Sie werden höchstens 400 Tage aufbewahrt.'],
+  pt: ['Última atualização: 4 de dezembro de 2026', '8. Estatísticas de uso anônimas', 'Para saber se o Sendlyy funciona, o serviço conta apenas totais diários: sessões criadas, aparelhos conectados, transferências concluídas ou interrompidas e conexões diretas impossíveis, com o idioma da interface. Esses contadores não contêm endereço IP, cookie, identificador nem nome, tipo ou tamanho de arquivo, e não permitem reconhecer uma pessoa ou um aparelho. São mantidos por no máximo 400 dias.'],
+  it: ['Ultimo aggiornamento: 4 dicembre 2026', '8. Statistiche di utilizzo anonime', 'Per sapere se Sendlyy funziona, il servizio conta solo totali giornalieri: sessioni create, dispositivi collegati, trasferimenti completati o interrotti e connessioni dirette impossibili, insieme alla lingua dell’interfaccia. Questi contatori non contengono indirizzo IP, cookie, identificativi né nome, tipo o dimensione dei file, e non permettono di riconoscere una persona o un dispositivo. Sono conservati per al massimo 400 giorni.'],
+  zh: ['最后更新：2026年12月4日', '8. 匿名使用统计', '为了解 Sendlyy 是否正常工作，本服务只统计每日总数：创建的会话、已连接的设备、完成或中断的传输以及无法建立的直接连接，并附带界面语言。这些计数不包含 IP 地址、Cookie、标识符，也不包含文件名、类型或大小，无法用于识别任何个人或设备。数据最多保存 400 天。'],
+  ja: ['最終更新日：2026年12月4日', '8. 匿名の利用統計', 'Sendlyy が正しく動作しているかを把握するため、本サービスは1日ごとの合計数のみを数えます。対象は、作成されたセッション、接続されたデバイス、完了または中断した転送、直接接続できなかった件数と、画面の表示言語です。これらのカウンターには IP アドレス、Cookie、識別子、ファイル名・種類・サイズは含まれず、個人やデバイスを特定することはできません。保存期間は最長400日です。'],
+  ar: ['آخر تحديث: 4 ديسمبر 2026', '8. إحصاءات استخدام مجهولة', 'لمعرفة ما إذا كان Sendlyy يعمل، تحسب الخدمة مجاميع يومية فقط: الجلسات المُنشأة، والأجهزة المتصلة، وعمليات النقل المكتملة أو المتوقفة، والاتصالات المباشرة التي تعذّر إنشاؤها، مع لغة الواجهة. لا تحتوي هذه العدّادات على عنوان IP أو ملف تعريف ارتباط أو معرّف أو اسم ملف أو نوعه أو حجمه، ولا تسمح بالتعرّف على شخص أو جهاز. تُحفظ لمدة أقصاها 400 يوم.']
+};
+
+for (const [lang, [date, title, body]] of Object.entries(PRIVACY_STATS)) {
+  const sections = PRIVACY[lang].sections;
+  PRIVACY[lang].date = date;
+  sections.splice(sections.length - 1, 0, [title, body]);
+  const last = sections[sections.length - 1];
+  last[0] = last[0].replace(/^8\./, '9.');
+}
+
 for (const [lang, labels] of Object.entries(PRIVACY_LINK_LABELS)) {
   PRIVACY[lang].links = [
     { label: labels[0], href: 'https://www.cloudflare.com/policies/privacy/' },

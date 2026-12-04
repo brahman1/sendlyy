@@ -342,6 +342,7 @@
   <div id="toast" role="alert" aria-live="assertive"></div>
 
   <script src="/i18n.js?v=20261004-2"></script>
+  <script src="/connection-help.js?v=20261204-1"></script>
   <script>
   const CHUNK_SIZE = 64 * 1024;
   let ws, pc;
@@ -410,7 +411,7 @@
     applyI18n();
 
     // Create a room
-    const res  = await fetch('/api/room/new');
+    const res  = await fetch('/api/room/new?lang=' + encodeURIComponent(detectLang()));
     const data = await res.json();
     const { roomId, senderUrl } = data;
     const localizedSenderUrl = new URL(senderUrl, location.origin);
@@ -486,6 +487,8 @@
       if (candidate) ws.send(JSON.stringify({ type: 'ice-candidate', candidate }));
     };
     pc.ondatachannel = ({ channel }) => setupDataChannel(channel);
+    // Direct P2P only: if the local network blocks it, explain how to fix it.
+    SendlyyHelp.watch(pc, () => dataChannelOpen, { countFailure: true });
   }
 
   // ── DataChannel ───────────────────────────────────────────────────────────────
@@ -498,10 +501,12 @@
     channel.binaryType = 'arraybuffer';
     channel.onopen  = () => {
       dataChannelOpen = true;
+      SendlyyHelp.connected();
       setStatus('linked', 'appLinked');
       currentFile = null; currentChunks = []; currentReceivedSize = 0;
     };
     channel.onclose = () => {
+      if (currentFile) SendlyyHelp.report('transfer_failed');
       dataChannelOpen = false;
       setStatus('waiting', 'appWaiting');
       currentFile = null; currentChunks = []; currentReceivedSize = 0;
@@ -538,6 +543,7 @@
               fileCountEl.textContent = fileCount;
               setStatus('linked', 'appLinked');
               showToast(t('appReceived'));
+              SendlyyHelp.report('transfer_ok');
             }
           } else if (msg.name && msg.size) {
             // Fallback for legacy simple header
@@ -567,6 +573,7 @@
             fileCount++; fileCountEl.textContent = fileCount;
             setStatus('linked', 'appLinked');
             showToast(t('appReceived'));
+            SendlyyHelp.report('transfer_ok');
           }
         }
       }

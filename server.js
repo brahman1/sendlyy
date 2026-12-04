@@ -156,7 +156,33 @@ app.get('/api/room/new', (req, res) => {
   const host = getCanonicalHost(req);
   const url  = `${host}/s/${id}`;
   console.log(`[room] created ${id} → ${url}`);
+  recordStat('room_created', req.query.lang);
   res.json({ roomId: id, senderUrl: url });
+});
+
+// Local mirror of the Worker's anonymous counters (in memory, development only).
+const CLIENT_EVENTS = new Set(['transfer_ok', 'transfer_failed', 'ice_failed']);
+const localStats = new Map();
+function recordStat(event, lang) {
+  const key = `${new Date().toISOString().slice(0, 10)}|${event}|${LANGUAGES.includes(lang) ? lang : 'xx'}`;
+  localStats.set(key, (localStats.get(key) || 0) + 1);
+}
+
+app.post('/api/event', express.text({ type: '*/*', limit: '200b' }), (req, res) => {
+  res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+  let body;
+  try { body = JSON.parse(req.body); } catch { return res.status(400).json({ error: 'bad-request' }); }
+  if (!CLIENT_EVENTS.has(body?.event)) return res.status(400).json({ error: 'unknown-event' });
+  recordStat(body.event, body.lang);
+  res.status(204).end();
+});
+
+app.get('/api/stats', (req, res) => {
+  res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+  const token = process.env.STATS_TOKEN;
+  if (!token || req.get('authorization') !== `Bearer ${token}`) return res.status(401).json({ error: 'unauthorized' });
+  const rows = [...localStats].map(([key, count]) => { const [day, event, lang] = key.split('|'); return { day, event, lang, count }; });
+  res.json({ rows });
 });
 
 app.get('/s/:roomId', (req, res) => {
