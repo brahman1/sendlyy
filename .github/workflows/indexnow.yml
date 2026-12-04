@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Wait for the Render deployment
+      - name: Wait for the Cloudflare deployment
         shell: bash
         run: |
           for attempt in {1..40}; do
