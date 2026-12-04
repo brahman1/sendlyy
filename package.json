@@ -8,7 +8,7 @@
     "build": "node scripts/build-cloudflare.js",
     "dev:cloudflare": "npm run build && wrangler dev",
     "deploy:cloudflare": "npm test && wrangler deploy",
-    "test": "node scripts/seo-check.js && npm run test:cloudflare",
+    "test": "node scripts/guide-content-check.js && node scripts/seo-check.js && npm run test:cloudflare",
     "test:cloudflare": "npm run build && node scripts/cloudflare-check.js",
     "check:production": "node scripts/production-check.js",
     "check:seo": "node scripts/seo-check.js",

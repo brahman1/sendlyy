@@ -57,4 +57,18 @@ const en = {
   ]
 };
 
-module.exports = { fr: { [photoPath]: fr }, en: { [photoPath]: en } };
+// Per-language guide content lives in seo-guides/<lang>.js (one object per guide path).
+// The hand-written photo guides above keep priority for fr and en.
+const fs = require('node:fs');
+const path = require('node:path');
+
+const GUIDE_CONTENT = { fr: { [photoPath]: fr }, en: { [photoPath]: en } };
+const directory = path.join(__dirname, 'seo-guides');
+for (const file of fs.existsSync(directory) ? fs.readdirSync(directory) : []) {
+  const match = file.match(/^([a-z]{2})\.js$/);
+  if (!match) continue;
+  const lang = match[1];
+  GUIDE_CONTENT[lang] = { ...require(path.join(directory, file)), ...(GUIDE_CONTENT[lang] || {}) };
+}
+
+module.exports = GUIDE_CONTENT;
