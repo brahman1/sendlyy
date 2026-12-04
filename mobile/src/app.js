@@ -12,6 +12,8 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { applyStaticTranslations, detectLanguage, setLanguage, translate } from './i18n.js';
+// Same connection-failure help as the website (strings, 20 s guard, ICE failure detection).
+import '../../public/connection-help.js';
 
 const API_ORIGIN = Capacitor.isNativePlatform() ? 'https://sendlyy.net' : '';
 const WS_ORIGIN = Capacitor.isNativePlatform()
@@ -21,6 +23,8 @@ const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 const CHUNK_SIZE = 64 * 1024;
 const MAX_BUFFERED_AMOUNT = 512 * 1024;
 const ROOM_PATTERN = /^\d{6}$/;
+const SITE_ORIGIN = 'https://sendlyy.net';
+const connectionHelp = window.SendlyyHelp;
 
 const screens = {
   home: document.querySelector('#screen-home'),
@@ -53,6 +57,14 @@ let toastTimer = null;
 let wakeLock = null;
 let receivedCount = 0;
 let currentLanguage = detectLanguage();
+connectionHelp.configure({
+  lang: () => currentLanguage,
+  // The troubleshooting guide lives on the website, not inside the app.
+  origin: SITE_ORIGIN,
+  // Anonymous counters only when the app talks to its own origin (web build):
+  // the native app never sends them cross-origin.
+  countEvents: API_ORIGIN === '',
+});
 let receivedItems = [];
 const statusSnapshots = { send: null, receive: null };
 
@@ -137,13 +149,14 @@ async function createRoom() {
 }
 
 class DirectPeerSession {
-  constructor({ role, roomId, onState, onFileStart, onFileProgress, onFileComplete }) {
+  constructor({ role, roomId, onState, onFileStart, onFileProgress, onFileComplete, onRetry }) {
     this.role = role;
     this.roomId = roomId;
     this.onState = onState;
     this.onFileStart = onFileStart;
     this.onFileProgress = onFileProgress;
     this.onFileComplete = onFileComplete;
+    this.onRetry = onRetry;
     this.ws = null;
     this.pc = null;
     this.channel = null;
@@ -236,6 +249,12 @@ class DirectPeerSession {
     this.pc.addEventListener('connectionstatechange', () => {
       if (this.pc?.connectionState === 'failed') this.onState?.('error', 'statusDirectFailed');
     });
+    // Direct P2P only: if the local network blocks it, explain how to fix it.
+    // Like the website, only the receiving side counts the failure.
+    connectionHelp.watch(this.pc, () => this.isReady(), {
+      countFailure: this.role === 'receiver',
+      onRetry: this.onRetry,
+    });
   }
 
   async prepareReceiver() {
@@ -255,8 +274,12 @@ class DirectPeerSession {
     this.channel = channel;
     channel.binaryType = 'arraybuffer';
     channel.bufferedAmountLowThreshold = 256 * 1024;
-    channel.addEventListener('open', () => this.onState?.('connected', 'statusConnected'));
+    channel.addEventListener('open', () => {
+      connectionHelp.connected();
+      this.onState?.('connected', 'statusConnected');
+    });
     channel.addEventListener('close', () => {
+      if (this.currentMeta) connectionHelp.report('transfer_failed');
       if (!this.destroyed) this.onState?.('waiting', 'statusClosed');
     });
     channel.addEventListener('message', (event) => this.handleData(event.data));
@@ -297,6 +320,7 @@ class DirectPeerSession {
         this.currentSink = null;
         this.currentMeta = null;
         this.currentBytes = 0;
+        connectionHelp.report('transfer_ok');
         await this.onFileComplete?.(meta, result);
       }
       return;
@@ -375,6 +399,7 @@ class DirectPeerSession {
 
   destroy() {
     this.destroyed = true;
+    connectionHelp.connected();
     clearTimeout(this.reconnectTimer);
     clearInterval(this.pingTimer);
     this.closePeer();
@@ -610,6 +635,8 @@ async function joinRoom(candidate) {
         showToast(t('peersConnected'));
       }
     },
+    // Same as reloading the web sender page: join the same code again.
+    onRetry: () => joinRoom(roomId),
   });
   session.connect();
 }
@@ -639,6 +666,8 @@ async function startReceiver() {
       onFileStart: (meta) => addIncomingFile(meta),
       onFileProgress: (meta, progress) => updateIncomingFile(meta.id, progress),
       onFileComplete: async (meta, result) => completeIncomingFile(meta, result),
+      // Same as reloading the web receiver page: a fresh temporary code.
+      onRetry: () => startReceiver(),
     });
     session.connect();
   } catch (error) {

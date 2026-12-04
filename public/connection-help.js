@@ -6,6 +6,10 @@
   const reported = new Set();
   let guardTimer = null;
   let panel = null;
+  // Defaults match the website. The mobile app overrides them with configure():
+  // its own language, absolute links to sendlyy.net, and no counters unless it
+  // talks to the same origin.
+  const settings = { lang: null, origin: '', countEvents: true };
 
   const STRINGS = {
     fr: {
@@ -119,7 +123,14 @@
   };
 
   function lang() {
-    try { return typeof detectLang === 'function' ? detectLang() : 'en'; } catch { return 'en'; }
+    try {
+      if (settings.lang) return settings.lang();
+      return typeof detectLang === 'function' ? detectLang() : 'en';
+    } catch { return 'en'; }
+  }
+
+  function configure(options = {}) {
+    Object.assign(settings, options);
   }
 
   function strings() {
@@ -127,7 +138,7 @@
   }
 
   function report(event) {
-    if (reported.has(event)) return;
+    if (!settings.countEvents || reported.has(event)) return;
     reported.add(event);
     const body = JSON.stringify({ event, lang: lang() });
     try {
@@ -138,7 +149,8 @@
 
   function helpPath() {
     const code = lang();
-    return code === 'fr' ? '/depannage-connexion-webrtc' : `/${code}/depannage-connexion-webrtc`;
+    const path = code === 'fr' ? '/depannage-connexion-webrtc' : `/${code}/depannage-connexion-webrtc`;
+    return settings.origin + path;
   }
 
   function hideFailure() {
@@ -152,7 +164,7 @@
     panel.id = 'connection-help';
     panel.setAttribute('role', 'alertdialog');
     panel.setAttribute('aria-labelledby', 'connection-help-title');
-    panel.dir = (window.I18N && I18N[lang()] && I18N[lang()].dir) || 'ltr';
+    panel.dir = (window.I18N && I18N[lang()] && I18N[lang()].dir) || (lang() === 'ar' ? 'rtl' : 'ltr');
     panel.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,5,12,.72);backdrop-filter:blur(6px)';
     const card = document.createElement('div');
     card.style.cssText = 'max-width:460px;width:100%;max-height:calc(100vh - 32px);overflow:auto;background:var(--surface,#16161f);color:var(--text,#e2e8f0);border:1px solid var(--border,#2a2a3a);border-radius:16px;padding:22px;font-size:.9rem;line-height:1.5;box-shadow:0 20px 60px rgba(0,0,0,.45)';
@@ -210,5 +222,5 @@
     hideFailure();
   }
 
-  window.SendlyyHelp = { report, watch, connected, showFailure, hideFailure, STRINGS };
+  window.SendlyyHelp = { configure, report, watch, connected, showFailure, hideFailure, STRINGS };
 })();
