@@ -359,7 +359,6 @@
   let selectedFiles = []; // Array of File objects
   let rtcReady = false;
   let pingInterval = null;
-  let activeObjectURLs = [];
   let wakeLock = null;
 
   // ACK Protocol Handshake State
@@ -506,6 +505,7 @@
 
     dc = pc.createDataChannel('file-transfer');
     dc.binaryType = 'arraybuffer';
+    dc.bufferedAmountLowThreshold = 256 * 1024;
 
     dc.onopen  = () => {
       rtcReady = true;
@@ -553,12 +553,12 @@
   function waitForFileAck(fileId, timeoutMs = 4000) {
     return new Promise(resolve => {
       pendingAckId = fileId;
-      pendingAckResolver = resolve;
+      pendingAckResolver = () => resolve(true);
       setTimeout(() => {
         if (pendingAckId === fileId) {
           pendingAckId = null;
           pendingAckResolver = null;
-          resolve();
+          resolve(false);
         }
       }, timeoutMs);
     });
@@ -583,11 +583,14 @@
   });
 
   function removeFile(index) {
-    selectedFiles.splice(index, 1);
+    const [removed] = selectedFiles.splice(index, 1);
+    if (removed) dropThumb(removed);
     updateBatchUI();
   }
 
   function clearFiles() {
+    selectedFiles.forEach(dropThumb);
+    thumbQueue = [];
     selectedFiles = [];
     fileInput.value = '';
     updateBatchUI();
@@ -613,9 +616,6 @@
   }
 
   function updateBatchUI() {
-    activeObjectURLs.forEach(url => URL.revokeObjectURL(url));
-    activeObjectURLs = [];
-
     if (!selectedFiles.length) {
       pickArea.style.display = 'flex';
       if(document.getElementById('text-share-box')) document.getElementById('text-share-box').style.display = 'block';
@@ -641,15 +641,9 @@
       const item = document.createElement('div');
       item.className = 'file-item';
       
-      const isImg = file.type.startsWith('image/');
-      let thumbHtml = '';
-      if (isImg) {
-        const url = URL.createObjectURL(file);
-        activeObjectURLs.push(url);
-        thumbHtml = `<img class="file-item-thumb" src="${url}" alt="" />`;
-      } else {
-        thumbHtml = `<div class="file-item-thumb">${emoji(file.type)}</div>`;
-      }
+      // Never point an <img> at the original photo: 50 full-size photos decoded
+      // at once exhaust a phone's memory. Small thumbnails are made one by one.
+      const thumbHtml = `<div class="file-item-thumb">${emoji(file.type)}</div>`;
 
       item.innerHTML = `
         ${thumbHtml}
@@ -668,7 +662,72 @@
         removeFile(idx);
       });
       fileList.appendChild(item);
+
+      if (file.type.startsWith('image/')) {
+        thumbSlots.set(file, item.querySelector('.file-item-thumb'));
+        if (thumbURLs.has(file)) showThumb(file);
+        else if (!thumbQueue.includes(file)) thumbQueue.push(file);
+      }
     });
+    pumpThumbs();
+  }
+
+  // ── Thumbnails: 96 px copies, decoded one at a time ──────────────────────────
+  const thumbURLs = new Map();      // File -> object URL of its small thumbnail
+  const thumbSlots = new WeakMap(); // File -> placeholder element currently in the list
+  let thumbQueue = [];
+  let thumbBusy = false;
+
+  function showThumb(file) {
+    const slot = thumbSlots.get(file);
+    const url = thumbURLs.get(file);
+    if (!slot || !url || !slot.isConnected) return;
+    const img = document.createElement('img');
+    img.className = 'file-item-thumb';
+    img.alt = '';
+    img.src = url;
+    slot.replaceWith(img);
+    thumbSlots.set(file, img);
+  }
+
+  async function makeThumb(file) {
+    const bitmap = await createImageBitmap(file, { resizeWidth: 96, resizeQuality: 'low' });
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.7));
+    canvas.width = canvas.height = 0;
+    return blob ? URL.createObjectURL(blob) : null;
+  }
+
+  async function pumpThumbs() {
+    if (thumbBusy) return;
+    thumbBusy = true;
+    try {
+      // Thumbnails wait while a transfer runs: memory and CPU go to the transfer.
+      while (thumbQueue.length && !isBatchSending) {
+        const file = thumbQueue.shift();
+        if (!selectedFiles.includes(file) || thumbURLs.has(file)) continue;
+        try {
+          const url = await makeThumb(file);
+          if (!url) continue;
+          if (selectedFiles.includes(file)) { thumbURLs.set(file, url); showThumb(file); }
+          else URL.revokeObjectURL(url);
+        } catch {
+          // Format the browser cannot decode (HEIC on Android…): the icon stays.
+        }
+      }
+    } finally {
+      thumbBusy = false;
+    }
+  }
+
+  function dropThumb(file) {
+    const url = thumbURLs.get(file);
+    if (url) URL.revokeObjectURL(url);
+    thumbURLs.delete(file);
   }
 
   // ── Universal Swipe & Touch Gesture Handler ──────────────────────────────────
@@ -720,9 +779,10 @@
       transition: 'none', opacity: '1', transform: 'none'
     });
 
-    const firstFile = selectedFiles[0];
-    flyImg.style.display = firstFile && firstFile.type.startsWith('image/') ? 'block' : 'none';
-    if (firstFile && firstFile.type.startsWith('image/')) flyImg.src = URL.createObjectURL(firstFile);
+    // The flying card reuses the small thumbnail, never the full-size photo.
+    const flyThumb = thumbURLs.get(selectedFiles[0]);
+    flyImg.style.display = flyThumb ? 'block' : 'none';
+    if (flyThumb) flyImg.src = flyThumb;
 
     previewCard.style.visibility = 'hidden';
     swipeHint.style.opacity = '0';
@@ -754,14 +814,40 @@
     sendBatchFiles();
   }
 
+  const SLICE = 1024 * 1024;        // bytes read from disk at a time
+  const BUFFER_HIGH = 1024 * 1024;  // pause sending above this many queued bytes
+  let sendLoopRunning = false;
+
+  async function readSlice(file, offset) {
+    return new Uint8Array(await file.slice(offset, Math.min(offset + SLICE, file.size)).arrayBuffer());
+  }
+
+  // Resolves when the channel has drained, closed, or after 250 ms (throttled background tabs).
+  function waitForDrain(channel) {
+    return new Promise(resolve => {
+      const done = () => {
+        clearTimeout(timer);
+        channel.removeEventListener('bufferedamountlow', done);
+        channel.removeEventListener('close', done);
+        resolve();
+      };
+      const timer = setTimeout(done, 250);
+      channel.addEventListener('bufferedamountlow', done);
+      channel.addEventListener('close', done);
+    });
+  }
+
   async function sendBatchFiles() {
+    // Focus, visibility and reconnection events all call this: only one loop may run.
+    if (sendLoopRunning) return;
     if (!dc || dc.readyState !== 'open') return;
+    sendLoopRunning = true;
 
     sendOvl.classList.add('active');
-    
 
     const totalFiles = selectedFiles.length;
 
+    try {
     while (batchCurrentIndex < totalFiles && isBatchSending) {
       if (!dc || dc.readyState !== 'open') break;
 
@@ -771,80 +857,96 @@
         .replace('{total}', totalFiles)
         .replace('{name}', displayName(file));
 
-      let buffer = null;
-      let uint8 = null;
+      // This loop keeps the channel it started the file on: after a reconnection
+      // the file is sent again from its first byte on the new channel.
+      const channel = dc;
+
+      // Read the file slice by slice: a whole video or 50 photos never sit in RAM.
+      let part;
       try {
-        buffer = await file.arrayBuffer();
-        uint8 = new Uint8Array(buffer);
+        part = await readSlice(file, 0);
       } catch (err) {
         console.warn('[send] Could not read file:', file.name, err);
         batchCurrentIndex++;
         continue;
       }
+      if (channel.readyState !== 'open') break;
 
       // 1. Send FILE-START header over DataChannel
       try {
-        dc.send(JSON.stringify({ type: 'file-start', id: batchCurrentIndex, name: file.name, size: file.size, mime: file.type, fileType: file.type }));
+        channel.send(JSON.stringify({ type: 'file-start', id: batchCurrentIndex, name: file.name, size: file.size, mime: file.type, fileType: file.type }));
       } catch (e) {
         console.error('[send] DataChannel file-start failed:', e);
         break;
       }
 
-      // 2. Send binary chunks with low-RAM 32KB chunking & backpressure
+      // 2. Send binary chunks of 32KB with backpressure
       let offset = 0;
       let sendSuccess = true;
+      let unreadable = false;
 
-      while (offset < uint8.byteLength) {
-        if (!dc || dc.readyState !== 'open') {
-          sendSuccess = false;
-          break;
+      while (offset < file.size) {
+        for (let p = 0; p < part.byteLength && sendSuccess; p += CHUNK) {
+          while (channel.readyState === 'open' && channel.bufferedAmount > BUFFER_HIGH) {
+            await waitForDrain(channel);
+          }
+          if (channel.readyState !== 'open') { sendSuccess = false; break; }
+          try {
+            channel.send(part.subarray(p, Math.min(p + CHUNK, part.byteLength)));
+          } catch (e) {
+            console.error('[send] DataChannel send chunk failed:', e);
+            sendSuccess = false;
+          }
         }
+        if (!sendSuccess) break;
+        offset += part.byteLength;
 
-        // Fast backpressure: wait 10ms if WebRTC buffer exceeds 512KB
-        if (dc.bufferedAmount > 512 * 1024) {
-          await new Promise(resolve => setTimeout(resolve, 10));
-          continue;
-        }
-
-        const end = Math.min(offset + CHUNK, uint8.byteLength);
-        const chunk = uint8.subarray(offset, end);
-        try {
-          dc.send(chunk);
-        } catch (e) {
-          console.error('[send] DataChannel send chunk failed:', e);
-          sendSuccess = false;
-          break;
-        }
-        offset = end;
-
-        const filePct = offset / uint8.byteLength;
-        const overallPct = Math.min(100, Math.round(((batchCurrentIndex + filePct) / totalFiles) * 100));
+        const overallPct = Math.min(100, Math.round(((batchCurrentIndex + offset / file.size) / totalFiles) * 100));
         sendFill.style.width = overallPct + '%';
 
-        // Yield to mobile CPU main thread every 256KB
-        if (offset % (8 * CHUNK) === 0) {
-          await new Promise(resolve => setTimeout(resolve, 0));
+        if (offset >= file.size) break;
+        try {
+          part = await readSlice(file, offset);
+          if (!part.byteLength) throw new Error('empty read');
+        } catch (err) {
+          console.warn('[send] File became unreadable:', file.name, err);
+          unreadable = true;
+          break;
         }
       }
-
-      buffer = null;
-      uint8 = null;
+      part = null;
 
       if (!sendSuccess) break;
+      if (unreadable) {
+        // No file-end: the receiver drops the partial data at the next file-start.
+        batchCurrentIndex++;
+        continue;
+      }
 
       // 3. Send FILE-END marker
       try {
-        dc.send(JSON.stringify({ type: 'file-end', id: batchCurrentIndex }));
+        channel.send(JSON.stringify({ type: 'file-end', id: batchCurrentIndex }));
       } catch (e) {
         console.error('[send] DataChannel file-end failed:', e);
         break;
       }
 
       // 4. WAIT FOR RECEIVER ACK (Guarantees zero chunk mixing & 100% image integrity)
-      await waitForFileAck(batchCurrentIndex, 4000);
+      const acked = await waitForFileAck(batchCurrentIndex, 4000);
+      // No ACK and the channel died: the file may be incomplete, send it again after reconnection.
+      if (!acked && (dc !== channel || channel.readyState !== 'open')) break;
 
       sentCount++;
       batchCurrentIndex++;
+    }
+    } finally {
+      sendLoopRunning = false;
+    }
+
+    // The channel was replaced while this loop was stopping: carry on with the new one.
+    if (isBatchSending && batchCurrentIndex < totalFiles && dc && dc.readyState === 'open') {
+      setTimeout(sendBatchFiles, 0);
+      return;
     }
 
     if (batchCurrentIndex >= totalFiles) {

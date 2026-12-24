@@ -522,6 +522,8 @@
           const msg = JSON.parse(data);
 
           if (msg.type === 'file-start') {
+            // A file restarted after an interruption: drop its unfinished card.
+            if (inProgressCard) inProgressCard.remove();
             currentFile = msg;
             currentChunks = [];
             currentReceivedSize = 0;
