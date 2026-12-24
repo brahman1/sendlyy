@@ -477,7 +477,7 @@ function renderSeoPageLegacy(page) {
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
   <script type="application/ld+json">${renderJsonLdLegacy(page)}</script>
-  <script src="/i18n.js?v=20261204-1" defer></script>
+  <script src="/i18n.js?v=20261224-1" defer></script>
   <script src="/content-i18n.js?v=20260824-2" defer></script>
 </head>
 <body data-page-path="${page.path}" data-page-kind="${page.kind}">
