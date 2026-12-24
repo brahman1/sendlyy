@@ -498,8 +498,129 @@
   // ── DataChannel ───────────────────────────────────────────────────────────────
   let dataChannelOpen = false;
   let currentFile = null;
-  let currentChunks = [];
+  let currentSink = null;
   let currentReceivedSize = 0;
+
+  // ── Where received bytes go ──────────────────────────────────────────────────
+  // Small files stay in memory. Large ones are written to the browser's private
+  // disk storage (OPFS) while they arrive, so a multi-gigabyte video does not
+  // have to fit in RAM. Nothing leaves this device either way.
+  const DISK_THRESHOLD = 32 * 1024 * 1024;
+  const DISK_FLUSH = 4 * 1024 * 1024;
+  const ZIP_MAX_BYTES = 300 * 1024 * 1024;
+  const DISK_DIR_PREFIX = 'sendlyy-rx-';
+  let diskDir = null;
+  let diskFree = 0;
+  let diskSeq = 0;
+
+  async function initDiskStorage() {
+    try {
+      if (!navigator.storage?.getDirectory || !('createWritable' in FileSystemFileHandle.prototype)) return;
+      const root = await navigator.storage.getDirectory();
+      // Remove what earlier sessions left behind (older than a day).
+      for await (const [name] of root.entries()) {
+        const created = Number(name.slice(DISK_DIR_PREFIX.length));
+        if (name.startsWith(DISK_DIR_PREFIX) && Date.now() - created > 86400000) {
+          root.removeEntry(name, { recursive: true }).catch(() => {});
+        }
+      }
+      const dirName = DISK_DIR_PREFIX + Date.now();
+      const dir = await root.getDirectoryHandle(dirName, { create: true });
+      const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+      diskFree = quota - usage;
+      diskDir = dir;
+      window.addEventListener('pagehide', () => { root.removeEntry(dirName, { recursive: true }).catch(() => {}); });
+    } catch {
+      diskDir = null;
+    }
+  }
+
+  function memorySink() {
+    return {
+      chunks: [],
+      write(data) { this.chunks.push(data); },
+      async finish(mime) { return new Blob(this.chunks, { type: mime }); },
+      abort() { this.chunks = []; }
+    };
+  }
+
+  function diskSink(size) {
+    const fileName = `f${diskSeq += 1}`;
+    let pending = [];
+    let pendingBytes = 0;
+    let writable = null;
+    let handle = null;
+    let chain = (async () => {
+      handle = await diskDir.getFileHandle(fileName, { create: true });
+      writable = await handle.createWritable();
+    })();
+    chain.catch(() => {});
+    const flush = () => {
+      if (!pending.length) return;
+      const parts = pending;
+      pending = []; pendingBytes = 0;
+      chain = chain.then(() => writable.write(new Blob(parts)));
+      chain.catch(() => {});
+    };
+    diskFree -= size;
+    return {
+      write(data) {
+        pending.push(data);
+        pendingBytes += data.byteLength;
+        if (pendingBytes >= DISK_FLUSH) flush();
+      },
+      async finish(mime) {
+        flush();
+        await chain;
+        await writable.close();
+        const file = await handle.getFile();
+        return file.slice(0, file.size, mime);
+      },
+      abort() {
+        pending = [];
+        diskFree += size;
+        chain.then(() => writable.abort(), () => {}).catch(() => {})
+          .then(() => diskDir.removeEntry(fileName)).catch(() => {});
+      }
+    };
+  }
+
+  function createSink(meta) {
+    const size = Number(meta.size) || 0;
+    if (diskDir && size >= DISK_THRESHOLD && size * 1.1 < diskFree) return diskSink(size);
+    return memorySink();
+  }
+
+  function dropCurrentFile() {
+    if (currentSink) currentSink.abort();
+    currentFile = null; currentSink = null; currentReceivedSize = 0;
+  }
+
+  // Runs after the last byte: the next file may already be arriving meanwhile.
+  async function completeFile(channel, meta, sink, card) {
+    let blob;
+    try {
+      blob = await sink.finish(meta.mime || 'application/octet-stream');
+    } catch (err) {
+      console.error('[receive] Could not store file:', meta.name, err);
+      sink.abort();
+      const sizeEl = card?.querySelector('.size');
+      if (sizeEl) sizeEl.textContent = '⚠️ ' + fmt(meta.size);
+      card?.querySelector('.progress-bar-wrap')?.remove();
+      SendlyyHelp.report('transfer_failed');
+      return;
+    }
+    finalizeCard(card, blob, meta);
+    receivedFiles.push({ name: meta.name, blob });
+    updateDownloadAllButton();
+    // ACK back over the DataChannel: the sender moves on to the next file.
+    try { channel.send(JSON.stringify({ type: 'file-ack', id: meta.id })); } catch {}
+    fileCount++;
+    fileCountEl.textContent = fileCount;
+    if (!currentFile) setStatus('linked', 'appLinked');
+    showToast(t('appReceived'));
+    SendlyyHelp.report('transfer_ok');
+  }
 
   function setupDataChannel(channel) {
     channel.binaryType = 'arraybuffer';
@@ -507,13 +628,13 @@
       dataChannelOpen = true;
       SendlyyHelp.connected();
       setStatus('linked', 'appLinked');
-      currentFile = null; currentChunks = []; currentReceivedSize = 0;
+      dropCurrentFile();
     };
     channel.onclose = () => {
       if (currentFile) SendlyyHelp.report('transfer_failed');
       dataChannelOpen = false;
       setStatus('waiting', 'appWaiting');
-      currentFile = null; currentChunks = []; currentReceivedSize = 0;
+      dropCurrentFile();
     };
 
     channel.onmessage = ({ data }) => {
@@ -524,37 +645,25 @@
           if (msg.type === 'file-start') {
             // A file restarted after an interruption: drop its unfinished card.
             if (inProgressCard) inProgressCard.remove();
+            dropCurrentFile();
             currentFile = msg;
-            currentChunks = [];
-            currentReceivedSize = 0;
+            currentSink = createSink(msg);
             inProgressCard = createInProgressCard(currentFile);
             setStatus('receiving', `${t('appReceiving')} : ${currentFile.name}`);
             flash.classList.add('active');
             setTimeout(() => flash.classList.remove('active'), 400);
           } else if (msg.type === 'file-end') {
             if (currentFile && currentFile.id === msg.id) {
-              const blob = new Blob(currentChunks, { type: currentFile.mime || 'application/octet-stream' });
-              finalizeCard(inProgressCard, blob, currentFile);
-              receivedFiles.push({ name: currentFile.name, blob: blob });
-              updateDownloadAllButton();
-
-              // Immediately send ACK back over DataChannel to trigger next file on sender
-              try {
-                channel.send(JSON.stringify({ type: 'file-ack', id: currentFile.id }));
-              } catch {}
-
-              currentFile = null; currentChunks = []; currentReceivedSize = 0;
+              const meta = currentFile, sink = currentSink, card = inProgressCard;
+              currentFile = null; currentSink = null; currentReceivedSize = 0;
               inProgressCard = null;
-              fileCount++;
-              fileCountEl.textContent = fileCount;
-              setStatus('linked', 'appLinked');
-              showToast(t('appReceived'));
-              SendlyyHelp.report('transfer_ok');
+              completeFile(channel, meta, sink, card);
             }
           } else if (msg.name && msg.size) {
             // Fallback for legacy simple header
+            dropCurrentFile();
             currentFile = { id: 0, name: msg.name, size: msg.size, mime: msg.type };
-            currentChunks = []; currentReceivedSize = 0;
+            currentSink = createSink(currentFile);
             inProgressCard = createInProgressCard(currentFile);
             setStatus('receiving', `${t('appReceiving')} : ${currentFile.name}`);
           }
@@ -562,24 +671,17 @@
       } else {
         // Binary ArrayBuffer chunk
         if (currentFile) {
-          currentChunks.push(data);
+          currentSink.write(data);
           currentReceivedSize += data.byteLength;
           const pct = Math.min(100, Math.round(currentReceivedSize / currentFile.size * 100));
           inProgressCard?.querySelector('.progress-bar')?.style.setProperty('width', pct + '%');
 
           // Safety check for legacy mode without explicit file-end
           if (!currentFile.type && currentReceivedSize >= currentFile.size) {
-            const blob = new Blob(currentChunks, { type: currentFile.mime || 'application/octet-stream' });
-            finalizeCard(inProgressCard, blob, currentFile);
-            receivedFiles.push({ name: currentFile.name, blob: blob });
-            updateDownloadAllButton();
-            try { channel.send(JSON.stringify({ type: 'file-ack', id: currentFile.id })); } catch {}
-            currentFile = null; currentChunks = []; currentReceivedSize = 0;
+            const meta = currentFile, sink = currentSink, card = inProgressCard;
+            currentFile = null; currentSink = null; currentReceivedSize = 0;
             inProgressCard = null;
-            fileCount++; fileCountEl.textContent = fileCount;
-            setStatus('linked', 'appLinked');
-            showToast(t('appReceived'));
-            SendlyyHelp.report('transfer_ok');
+            completeFile(channel, meta, sink, card);
           }
         }
       }
@@ -711,7 +813,9 @@
     if (btnText) btnText.textContent = t('appZipping');
 
     try {
-      if (window.JSZip) {
+      // A ZIP is built in memory: above 300 MB the files are downloaded one by one.
+      const totalBytes = receivedFiles.reduce((sum, item) => sum + item.blob.size, 0);
+      if (window.JSZip && totalBytes <= ZIP_MAX_BYTES) {
         const zip = new JSZip();
         const usedNames = new Map();
 
@@ -789,6 +893,7 @@
     });
   }
 
+  initDiskStorage();
   init();
   </script>
 </body>
