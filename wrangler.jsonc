@@ -20,6 +20,12 @@
       { "name": "STATS", "class_name": "Stats" }
     ]
   },
+  // Requests per minute and per IP address. See rateLimited() in worker/index.js.
+  "ratelimits": [
+    { "name": "LIMIT_ROOMS", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMIT_JOIN", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMIT_EVENTS", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
+  ],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
     { "tag": "v2", "new_sqlite_classes": ["Stats"] }

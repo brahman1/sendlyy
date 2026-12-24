@@ -143,7 +143,12 @@ async function run() {
   assert.equal(expiredEnglishRoom.status, 302);
   assert.equal(expiredEnglishRoom.headers.get('location'), '/en?expired=1');
 
-  console.log('Cloudflare OK — static assets, SEO routes, Durable Object room and WebSocket relay verified.');
+  // Last, because it exhausts the per-IP budget: room creation is rate limited.
+  const burst = await Promise.all(Array.from({ length: 30 }, () => fetch(`${origin}/api/room/new`).then(response => response.status)));
+  assert.ok(burst.includes(429), `room creation must be rate limited, got ${[...new Set(burst)].join(',')}`);
+  assert.ok(burst.includes(200), 'room creation must still work below the limit');
+
+  console.log('Cloudflare OK — static assets, SEO routes, Durable Object room, WebSocket relay and rate limit verified.');
 }
 
 run().catch(error => {

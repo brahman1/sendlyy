@@ -29,6 +29,24 @@ function tokensMatch(given, expected) {
   return diff === 0;
 }
 
+// Per-IP limits (free Workers Rate Limiting bindings). The IP is only used as a
+// short-lived counter key by Cloudflare: it is never stored by Sendlyy.
+// They stop scripts from creating rooms in a loop, guessing six-digit codes or
+// inflating the counters. A missing binding simply disables the limit.
+async function rateLimited(limiter, request) {
+  if (!limiter) return false;
+  try {
+    const { success } = await limiter.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' });
+    return !success;
+  } catch {
+    return false;
+  }
+}
+
+function tooManyRequests() {
+  return withHeaders(Response.json({ error: 'too-many-requests' }, { status: 429 }), { 'Retry-After': '60', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+}
+
 const LEGACY_HTML_ROUTES = new Map([
   ['/landing.html', '/'],
   ['/privacy.html', '/privacy'],
@@ -126,6 +144,7 @@ export default {
     if (LEGACY_HTML_ROUTES.has(url.pathname)) return redirect(LEGACY_HTML_ROUTES.get(url.pathname));
 
     if (url.pathname === '/api/room/new' && request.method === 'GET') {
+      if (await rateLimited(env.LIMIT_ROOMS, request)) return tooManyRequests();
       // The receiver's language is stored with the room so the sender link needs no ?lang=.
       const roomLang = LANGUAGES.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : null;
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -143,6 +162,7 @@ export default {
     const websocketMatch = url.pathname.match(/^\/api\/room\/(\d{6})\/websocket$/);
     if (websocketMatch) {
       if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('Expected WebSocket upgrade', { status: 426 });
+      if (await rateLimited(env.LIMIT_JOIN, request)) return tooManyRequests();
       return env.ROOMS.getByName(websocketMatch[1]).fetch(request);
     }
 
@@ -150,6 +170,7 @@ export default {
 
     if (url.pathname === '/api/event') {
       if (request.method !== 'POST') return withHeaders(Response.json({ error: 'method-not-allowed' }, { status: 405 }), apiHeaders);
+      if (await rateLimited(env.LIMIT_EVENTS, request)) return tooManyRequests();
       let body;
       try {
         const text = await request.text();
@@ -182,6 +203,7 @@ export default {
 
     const senderMatch = url.pathname.match(/^\/s\/(\d{6})$/);
     if (senderMatch) {
+      if (await rateLimited(env.LIMIT_JOIN, request)) return tooManyRequests();
       const status = await env.ROOMS.getByName(senderMatch[1]).fetch('https://room.internal/status');
       if (!status.ok) {
         const lang = url.searchParams.get('lang');
