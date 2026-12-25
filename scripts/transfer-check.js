@@ -99,12 +99,15 @@ async function main() {
     receiver.on('pageerror', error => errors.push(`receiver: ${error.message}`));
     await receiver.goto(`${origin}/app?lang=en`);
     await receiver.waitForFunction(() => /\/s\/\d{6}$/.test(document.getElementById('qr-url').textContent), { polling: 250 });
-    const code = await receiver.$eval('#qr-url', element => element.textContent.match(/(\d{6})$/)[1]);
+    // What the QR code encodes: the link plus the pairing key.
+    const pairedUrl = await receiver.$eval('#qr-url', element => element.getAttribute('data-full-url'));
+    if (!/\/s\/\d{6}#k=[0-9a-f]{16}$/.test(pairedUrl)) throw new Error(`Unexpected QR link: ${pairedUrl}`);
 
     const joiner = await browser.newPage();
     joiner.on('pageerror', error => errors.push(`joiner: ${error.message}`));
-    await joiner.goto(`${origin}/s/${code}`);
-    await joiner.waitForFunction(() => typeof dc !== 'undefined' && dc && dc.readyState === 'open', { timeout: 30000, polling: 250 });
+    await joiner.goto(pairedUrl);
+    await joiner.waitForFunction(() => typeof paired !== 'undefined' && paired, { timeout: 30000, polling: 250 });
+    if (await receiver.$eval('#pair-prompt', element => !element.hidden)) throw new Error('A device that scanned the QR code was asked for approval');
 
     // Both directions at the same time.
     await (await joiner.$('#file-input')).uploadFile(...toReceiver.map(item => item.file));
@@ -127,8 +130,30 @@ async function main() {
     const atJoiner = await joiner.evaluate(`(${describeInPage})(receivedBack)`);
     assertSame('to joiner', toJoiner, atJoiner);
 
+    // A device that only typed the 6-digit code must be approved on the receiving screen.
+    const receiver2 = await browser.newPage();
+    receiver2.on('pageerror', error => errors.push(`receiver2: ${error.message}`));
+    await receiver2.goto(`${origin}/app?lang=en`);
+    await receiver2.waitForFunction(() => /\/s\/\d{6}$/.test(document.getElementById('qr-url').textContent), { polling: 250 });
+    const code = await receiver2.$eval('#qr-url', element => element.textContent.match(/(\d{6})$/)[1]);
+    const typed = await browser.newPage();
+    typed.on('pageerror', error => errors.push(`typed: ${error.message}`));
+    await typed.goto(`${origin}/s/${code}`);
+    await receiver2.waitForFunction(() => !document.getElementById('pair-prompt').hidden, { timeout: 30000, polling: 250 });
+    await new Promise(resolve => setTimeout(resolve, 3000)); // longer than the old-page fallback
+    if (await typed.evaluate(() => paired)) throw new Error('A typed code was accepted without approval');
+    const byCode = [makeFile(dir, 'typed-code.txt', 1234)];
+    await (await typed.$('#file-input')).uploadFile(byCode[0].file);
+    await typed.waitForFunction(() => selectedFiles.length === 1, { polling: 250 });
+    await typed.evaluate(() => startBatchTransfer());
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (await receiver2.evaluate(() => receivedFiles.length)) throw new Error('A file arrived before approval');
+    await receiver2.evaluate(() => document.getElementById('pair-accept').click());
+    await receiver2.waitForFunction(() => receivedFiles.length === 1, { timeout: 60000, polling: 250 });
+    assertSame('typed code', byCode, await receiver2.evaluate(`(${describeInPage})(receivedFiles)`));
+
     if (errors.length) throw new Error(`Page errors: ${errors.join(' | ')}`);
-    console.log(`Transfer OK — ${toReceiver.length} files one way and ${toJoiner.length} the other, identical on arrival (SHA-256).`);
+    console.log(`Transfer OK — ${toReceiver.length} files one way and ${toJoiner.length} the other, identical on arrival (SHA-256); typed code held until approved.`);
   } finally {
     if (browser) await browser.close().catch(() => {});
     server.kill();

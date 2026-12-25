@@ -259,6 +259,18 @@
     }
     #incoming-flash.active { opacity: 1; }
 
+    #pair-prompt {
+      position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: rgba(10,10,15,.82); backdrop-filter: blur(10px);
+    }
+    #pair-prompt[hidden] { display: none; }
+    .pair-box {
+      max-width: 420px; padding: 26px; border-radius: var(--radius); text-align: center;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .pair-box p { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 20px; }
+    .pair-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
     #toast {
       position: fixed; bottom: 28px; left: 50%;
       transform: translateX(-50%) translateY(16px);
@@ -389,9 +401,19 @@
     </section>
   </main>
 
+  <div id="pair-prompt" role="alertdialog" aria-modal="true" aria-labelledby="pair-text" hidden>
+    <div class="pair-box">
+      <p id="pair-text" data-i18n="appPairAsk">Un appareil veut se connecter avec le code. L'autoriser ?</p>
+      <div class="pair-actions">
+        <button type="button" id="pair-refuse" class="send-here-btn" data-i18n="appPairRefuse">Refuser</button>
+        <button type="button" id="pair-accept" class="download-all-btn" data-i18n="appPairAccept">Autoriser</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" role="alert" aria-live="assertive"></div>
 
-  <script src="/i18n.js?v=20261225-1"></script>
+  <script src="/i18n.js?v=20261225-2"></script>
   <script src="/connection-help.js?v=20261204-2"></script>
   <script src="/receive-engine.js?v=20261225-1"></script>
   <script src="/send-engine.js?v=20261225-1"></script>
@@ -465,6 +487,7 @@
 
   // ── Init ──────────────────────────────────────────────────────────────────────
   const EMBED = document.documentElement.classList.contains('embed');
+  const pairKey = [...crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, '0')).join('');
   let currentRoomId = null;
   let renewing = false;
   let renewFailures = 0;
@@ -498,9 +521,12 @@
     qrContainer.textContent = '';
     // No ?lang= in the link: the room remembers this page's language and opens the sender page in it.
     const senderUrlWithLang = new URL(senderUrl, location.origin).toString();
+    // The QR code and the copied link carry a key that never reaches the server (URL fragment).
+    // A device that has it was shown this screen or sent the link; a typed code alone must be approved here.
+    const pairedUrl = `${senderUrlWithLang}#k=${pairKey}`;
 
     qrUrl.textContent = senderUrlWithLang.replace(/^https?:\/\//, '');
-    qrUrl.setAttribute('data-full-url', senderUrlWithLang);
+    qrUrl.setAttribute('data-full-url', pairedUrl);
     // The same code, readable from across the room, for typing on the other device.
     document.getElementById('qr-code').textContent = `${roomId.slice(0, 3)} ${roomId.slice(3)}`;
     document.getElementById('qr-code-box').hidden = false;
@@ -508,7 +534,7 @@
                  : window.innerWidth >= 1200 ? 280
                  : 220;
     new QRCode(qrContainer, {
-      text: senderUrlWithLang, width: qrSize, height: qrSize,
+      text: pairedUrl, width: qrSize, height: qrSize,
       colorDark: '#e2e8f0', colorLight: '#12121a',
       correctLevel: QRCode.CorrectLevel.H
     });
@@ -650,23 +676,73 @@
     }
   });
 
+  // ── Who is on the other end ───────────────────────────────────────────────────
+  // Scanning the QR code or opening the copied link proves the other device was
+  // given this screen's key. Joining with the 6-digit code alone does not: this
+  // device must approve it before any file moves in either direction.
+  const pairPrompt = document.getElementById('pair-prompt');
+  let pendingPeer = null;
+
+  function trustPeer(channel) {
+    channel.trusted = true;
+    pairPrompt.hidden = true;
+    pendingPeer = null;
+    try {
+      channel.send(JSON.stringify({ type: 'paired' }));
+      // This page can send too: the other page answers by opening a channel for that direction.
+      channel.send(JSON.stringify({ type: 'hello', twoWay: true }));
+    } catch {}
+  }
+
+  function askToTrust(channel) {
+    if (pendingPeer === channel) return;
+    pendingPeer = channel;
+    try { channel.send(JSON.stringify({ type: 'pair-pending' })); } catch {}
+    pairPrompt.hidden = false;
+  }
+
+  document.getElementById('pair-accept').addEventListener('click', () => {
+    if (pendingPeer && pendingPeer.readyState === 'open') trustPeer(pendingPeer);
+    else pairPrompt.hidden = true;
+  });
+  document.getElementById('pair-refuse').addEventListener('click', () => {
+    const channel = pendingPeer;
+    pendingPeer = null;
+    pairPrompt.hidden = true;
+    try { channel?.send(JSON.stringify({ type: 'pair-refused' })); } catch {}
+    // Close the link and change the code, so the refused device cannot simply try again.
+    setTimeout(() => {
+      if (pc) { try { pc.close(); } catch {} pc = null; }
+      dataChannelOpen = false;
+      setStatus('waiting', 'appWaiting');
+      renewRoom();
+    }, 300);
+  });
+
   function setupDataChannel(channel) {
     channel.binaryType = 'arraybuffer';
+    channel.trusted = false;
     channel.onopen  = () => {
       dataChannelOpen = true;
       SendlyyHelp.connected();
       setStatus('linked', 'appLinked');
       rx.reset();
-      // This page can send too: the other page answers by opening a channel for that direction.
-      try { channel.send(JSON.stringify({ type: 'hello', twoWay: true })); } catch {}
     };
     channel.onclose = () => {
       if (rx.busy()) SendlyyHelp.report('transfer_failed');
       dataChannelOpen = false;
+      if (pendingPeer === channel) { pendingPeer = null; pairPrompt.hidden = true; }
       setStatus('waiting', 'appWaiting');
       rx.reset();
     };
-    channel.onmessage = ({ data }) => { rx.handle(channel, data); };
+    channel.onmessage = ({ data }) => {
+      if (channel.trusted) { rx.handle(channel, data); return; }
+      if (typeof data !== 'string') return; // nothing is accepted from an unapproved device
+      let msg;
+      try { msg = JSON.parse(data); } catch { return; }
+      if (msg.type === 'pair' && msg.key === pairKey) trustPeer(channel);
+      else askToTrust(channel); // code typed by hand, or an older page that sends files straight away
+    };
   }
 
   // ── Sending from this device, over the channel the other page opens for it ────
