@@ -6,7 +6,7 @@
   "homepage": "https://sendlyy.net",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brahman1/droplocal.git"
+    "url": "git+https://github.com/brahman1/sendlyy.git"
   },
   "main": "server.js",
   "scripts": {
