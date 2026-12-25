@@ -130,6 +130,11 @@ async function main() {
     const atJoiner = await joiner.evaluate(`(${describeInPage})(receivedBack)`);
     assertSame('to joiner', toJoiner, atJoiner);
 
+    // Text typed on the receiving page reaches the other device as readable text.
+    await receiver.type('#send-text-input', 'https://example.org/a?b=1');
+    await receiver.keyboard.press('Enter');
+    await joiner.waitForFunction(() => [...document.querySelectorAll('#rx-list .rx-name')].some(element => element.textContent === 'https://example.org/a?b=1'), { timeout: 30000, polling: 250 });
+
     // A device that only typed the 6-digit code must be approved on the receiving screen.
     const receiver2 = await browser.newPage();
     receiver2.on('pageerror', error => errors.push(`receiver2: ${error.message}`));

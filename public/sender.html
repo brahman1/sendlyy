@@ -342,7 +342,7 @@
     <small id="error-note">Rescannez le QR code sur l'ordinateur</small>
   </div>
 
-  <script src="/i18n.js?v=20261225-2"></script>
+  <script src="/i18n.js?v=20261225-3"></script>
   <script src="/receive-engine.js?v=20261225-1"></script>
   <script src="/connection-help.js?v=20261204-2"></script>
   <script>
@@ -626,14 +626,34 @@
     },
     onProgress(row, pct) { row.querySelector('.rx-state').textContent = pct + ' %'; },
     onDone(row, blob, meta) {
+      receivedBack.push({ name: meta.name, blob });
+      SendlyyHelp.report('transfer_ok');
+      if (meta.name === 'Texte_Partage.txt') {
+        // Shared text: show it, with a Copy button instead of a download.
+        blob.text().then(text => {
+          row.querySelector('.rx-name').textContent = text;
+          row.querySelector('.rx-name').title = text;
+          row.querySelector('.rx-state').textContent = '';
+          const copy = document.createElement('a');
+          copy.href = '#';
+          copy.textContent = t('appCopyBtn');
+          copy.addEventListener('click', (event) => {
+            event.preventDefault();
+            navigator.clipboard.writeText(text).then(() => {
+              copy.textContent = t('appCopiedBtn');
+              setTimeout(() => { copy.textContent = t('appCopyBtn'); }, 2000);
+            }).catch(() => {});
+          });
+          row.appendChild(copy);
+        });
+        return;
+      }
       row.querySelector('.rx-state').textContent = fmt(meta.size);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = meta.name;
       link.textContent = t('appDownload');
       row.appendChild(link);
-      receivedBack.push({ name: meta.name, blob });
-      SendlyyHelp.report('transfer_ok');
     },
     onFail(row, meta) { row.querySelector('.rx-state').textContent = '⚠️ ' + fmt(meta.size); },
     onDrop(row) { row?.remove(); }

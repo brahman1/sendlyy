@@ -132,7 +132,7 @@
     #qr-container img, #qr-container canvas { border-radius: 12px; display: block; }
 
     .qr-url {
-      font-size: 1rem; color: var(--accent); font-weight: 700;
+      font-size: 1rem; color: var(--accent2); font-weight: 700;
       word-break: break-all; text-align: center; margin-top: 10px;
       background: rgba(108, 99, 255, 0.1); padding: 8px 12px; border-radius: 8px;
     }
@@ -190,6 +190,13 @@
       transition: border-color .2s, background .2s;
     }
     .send-here-btn:hover { border-color: var(--accent); }
+    .send-text-form { display: flex; gap: 10px; margin: 14px 0 18px; }
+    .send-text-form input {
+      flex: 1; min-width: 0; padding: 9px 14px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font: inherit; font-size: .85rem;
+    }
+    .send-text-form input:focus { outline: none; border-color: var(--accent); }
     .panel-files.dragover { outline: 2px dashed var(--accent); outline-offset: 8px; border-radius: var(--radius); }
     .file-card.sent .size { color: var(--accent2); }
     .download-all-btn:disabled {
@@ -389,6 +396,10 @@
         </button>
         </div>
       </div>
+      <form id="send-text-form" class="send-text-form">
+        <input id="send-text-input" type="text" autocomplete="off" data-i18n-placeholder="senderTextPlaceholder" placeholder="Ou tapez / collez un texte (lien, mot de passe...)" />
+        <button type="submit" class="send-here-btn" data-i18n="appSendText">Envoyer le texte</button>
+      </form>
       <div id="files-grid">
         <div id="empty-state" aria-live="polite">
           <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
@@ -414,7 +425,7 @@
 
   <div id="toast" role="alert" aria-live="assertive"></div>
 
-  <script src="/i18n.js?v=20261225-2"></script>
+  <script src="/i18n.js?v=20261225-3"></script>
   <script src="/connection-help.js?v=20261204-2"></script>
   <script src="/receive-engine.js?v=20261225-1"></script>
   <script src="/send-engine.js?v=20261225-1"></script>
@@ -463,6 +474,8 @@
     });
 
     document.title = 'Sendlyy — ' + t('appTitle');
+    const textField = document.getElementById('send-text-input');
+    if (textField) textField.placeholder = t('senderTextPlaceholder');
   }
   function changeLang(code) {
     setLang(code);
@@ -642,6 +655,10 @@
   // ── DataChannel ───────────────────────────────────────────────────────────────
   let dataChannelOpen = false;
   const ZIP_MAX_BYTES = 300 * 1024 * 1024;
+  let unseen = 0; // files that arrived while this tab was in the background
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && unseen) { unseen = 0; document.title = 'Sendlyy — ' + t('appTitle'); }
+  });
 
   // ── Receiving: the shared engine stores the bytes, this page shows the cards ──
   const rx = SendlyyReceive.create({
@@ -663,6 +680,7 @@
       if (!rx.busy()) setStatus('linked', 'appLinked');
       showToast(t('appReceived'));
       SendlyyHelp.report('transfer_ok');
+      if (document.hidden) { unseen += 1; document.title = `(${unseen}) Sendlyy — ${t('appTitle')}`; }
     },
     onFail(card, meta) {
       const sizeEl = card?.querySelector('.size');
@@ -766,7 +784,7 @@
   // Files can be queued before any device is connected: they leave as soon as one is.
   function queueOutgoing(files) {
     for (const file of files) {
-      const card = createInProgressCard({ name: file.name, size: file.size, mime: file.type });
+      const card = createInProgressCard({ name: file.name === 'Texte_Partage.txt' ? t('appSharedText') : file.name, size: file.size, mime: file.type });
       card.classList.add('sent');
       card.dataset.size = fmt(file.size);
       card.querySelector('.size').textContent = tx.ready() ? `↑ ${fmt(file.size)}` : `↑ ${t('appQueued')}`;
@@ -779,6 +797,31 @@
   sendHereInput.addEventListener('change', () => {
     queueOutgoing([...sendHereInput.files]);
     sendHereInput.value = '';
+  });
+
+  // Text typed here, or pasted anywhere on the page, travels as a small text file
+  // that the other page shows with a Copy button.
+  function queueText(text) {
+    const value = String(text || '').trim();
+    if (value) queueOutgoing([new File([value], 'Texte_Partage.txt', { type: 'text/plain' })]);
+  }
+  const sendTextInput = document.getElementById('send-text-input');
+  sendTextInput.placeholder = t('senderTextPlaceholder');
+  document.getElementById('send-text-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    queueText(sendTextInput.value);
+    sendTextInput.value = '';
+  });
+  window.addEventListener('paste', (event) => {
+    const files = [...(event.clipboardData?.files || [])];
+    if (files.length) {
+      event.preventDefault();
+      queueOutgoing(files);
+      return;
+    }
+    if (event.target === sendTextInput) return; // normal typing in the field
+    const text = event.clipboardData?.getData('text/plain');
+    if (text) { event.preventDefault(); queueText(text); }
   });
 
   // Dropping files anywhere on the page sends them.
