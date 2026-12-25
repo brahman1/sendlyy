@@ -45,7 +45,7 @@ const pages = [
       ['Les fichiers passent-ils par le serveur Sendlyy ?', 'Non. Le serveur met les appareils en relation, mais le contenu des fichiers est transmis directement par WebRTC.'],
       ['Puis-je envoyer plusieurs fichiers ?', 'Oui. Vous pouvez sélectionner plusieurs éléments et les envoyer au cours de la même session.']
     ],
-    related: ['/transfert-photo-iphone-pc', '/alternative-airdrop-windows', '/aide']
+    related: ['/transfert-photo-iphone-pc', '/transfert-video-iphone-pc', '/alternative-airdrop-windows']
   },
   {
     path: '/transfert-photo-iphone-pc',
@@ -80,7 +80,7 @@ const pages = [
       ['Les photos sont-elles conservées en ligne ?', 'Non. Sendlyy ne stocke pas les photos sur son serveur.'],
       ['Le format HEIC est-il accepté ?', 'Oui. Le fichier peut être envoyé tel quel ; sa lecture dépend ensuite des logiciels installés sur le PC.']
     ],
-    related: ['/transfert-fichier-iphone-vers-pc', '/transfert-fichier-android-pc', '/aide']
+    related: ['/transfert-fichier-iphone-vers-pc', '/transfert-video-iphone-pc', '/transfert-fichier-android-pc']
   },
   {
     path: '/transfert-fichier-android-pc',
@@ -368,6 +368,18 @@ pages.push(
     sections: [{ title: 'Quel outil pour quel usage', paragraphs: ['Sendlyy pour un envoi ponctuel sans installation, LocalSend pour un usage quotidien hors ligne, PairDrop si le réseau bloque les connexions directes.'] }],
     faq: [['Sendlyy fonctionne-t-il sans Internet ?', 'Non, la page et la mise en relation passent par Internet ; les fichiers, eux, vont directement d’un appareil à l’autre.']],
     related: ['/alternative-airdrop-windows', '/depannage-connexion-webrtc', '/transfert-fichier-pc-telephone']
+  },
+  {
+    // Full localized content lives in seo-guides/<lang>.js.
+    path: '/transfert-video-iphone-pc', kind: 'guide',
+    title: 'Transférer des vidéos iPhone vers PC sans câble',
+    description: 'Envoyez vos vidéos 4K ou longues de l’iPhone vers un PC Windows depuis le navigateur, sans câble, sans iTunes et sans cloud, en qualité d’origine.',
+    eyebrow: 'Vidéos iPhone → PC', heading: 'Comment transférer des vidéos d’un iPhone vers un PC sans câble ?',
+    lead: 'Ouvrez sendlyy.net sur le PC, scannez le QR code avec l’iPhone et envoyez vos vidéos directement d’un appareil à l’autre, dans leur format d’origine.',
+    steps: [['Ouvrir sendlyy.net sur le PC', 'Un QR code et un code à 6 chiffres s’affichent.'], ['Scanner le QR code avec l’iPhone', 'Ouvrez le lien dans Safari ou saisissez le code sur sendlyy.net.'], ['Envoyer puis télécharger', 'Choisissez les vidéos, envoyez-les et téléchargez-les sur le PC en gardant les deux pages ouvertes.']],
+    sections: [{ title: 'Format et qualité d’origine', paragraphs: ['La vidéo arrive en .MOV (HEVC) sans recompression ; Windows peut demander les Extensions vidéo HEVC ou VLC pour la lire.'] }],
+    faq: [['Quelle taille de vidéo peut-on envoyer ?', 'Il n’y a pas de plafond fixe : cela dépend du navigateur et de l’espace libre sur le PC. Plusieurs Go sont possibles avec un Chrome ou un Edge récent.']],
+    related: ['/transfert-photo-iphone-pc', '/transfert-fichier-iphone-vers-pc', '/depannage-connexion-webrtc']
   }
 );
 
@@ -477,7 +489,7 @@ function renderSeoPageLegacy(page) {
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
   <script type="application/ld+json">${renderJsonLdLegacy(page)}</script>
-  <script src="/i18n.js?v=20261225-1" defer></script>
+  <script src="/i18n.js?v=20261225-2" defer></script>
   <script src="/content-i18n.js?v=20260824-2" defer></script>
 </head>
 <body data-page-path="${page.path}" data-page-kind="${page.kind}">
@@ -522,17 +534,17 @@ function renderNotFound() {
 }
 
 const NEW_GUIDE_TITLES = {
-  fr: ['Fichiers PC vers téléphone', 'Fichiers Android vers iPhone', 'Partager du texte entre appareils', 'Dépannage de connexion WebRTC', 'Comparatif LocalSend, PairDrop, Snapdrop'],
-  en: ['PC files to phone', 'Android files to iPhone', 'Share text between devices', 'Troubleshoot a WebRTC connection', 'LocalSend, PairDrop, Snapdrop compared'],
-  es: ['Archivos de PC a teléfono', 'Archivos de Android a iPhone', 'Compartir texto entre dispositivos', 'Solucionar una conexión WebRTC', 'Comparativa LocalSend, PairDrop, Snapdrop'],
-  de: ['PC-Dateien aufs Smartphone', 'Android-Dateien aufs iPhone', 'Text zwischen Geräten teilen', 'WebRTC-Verbindung beheben', 'LocalSend, PairDrop, Snapdrop im Vergleich'],
-  pt: ['Arquivos do PC para o celular', 'Arquivos do Android para o iPhone', 'Compartilhar texto entre dispositivos', 'Solucionar conexão WebRTC', 'Comparativo LocalSend, PairDrop, Snapdrop'],
-  it: ['File dal PC al telefono', 'File da Android a iPhone', 'Condividere testo tra dispositivi', 'Risolvere la connessione WebRTC', 'Confronto LocalSend, PairDrop, Snapdrop'],
-  zh: ['将电脑文件传到手机', '将安卓文件传到 iPhone', '在设备间共享文本', '排查 WebRTC 连接问题', 'LocalSend、PairDrop、Snapdrop 对比'],
-  ja: ['PCからスマートフォンへファイル転送', 'AndroidからiPhoneへファイル転送', 'デバイス間でテキスト共有', 'WebRTC接続のトラブルシューティング', 'LocalSend・PairDrop・Snapdrop 比較'],
-  ar: ['نقل ملفات الكمبيوتر إلى الهاتف', 'نقل ملفات Android إلى iPhone', 'مشاركة النص بين الأجهزة', 'استكشاف مشكلات اتصال WebRTC', 'مقارنة LocalSend وPairDrop وSnapdrop']
+  fr: ['Fichiers PC vers téléphone', 'Fichiers Android vers iPhone', 'Partager du texte entre appareils', 'Dépannage de connexion WebRTC', 'Comparatif LocalSend, PairDrop, Snapdrop', 'Vidéos iPhone vers PC'],
+  en: ['PC files to phone', 'Android files to iPhone', 'Share text between devices', 'Troubleshoot a WebRTC connection', 'LocalSend, PairDrop, Snapdrop compared', 'iPhone videos to PC'],
+  es: ['Archivos de PC a teléfono', 'Archivos de Android a iPhone', 'Compartir texto entre dispositivos', 'Solucionar una conexión WebRTC', 'Comparativa LocalSend, PairDrop, Snapdrop', 'Vídeos del iPhone al PC'],
+  de: ['PC-Dateien aufs Smartphone', 'Android-Dateien aufs iPhone', 'Text zwischen Geräten teilen', 'WebRTC-Verbindung beheben', 'LocalSend, PairDrop, Snapdrop im Vergleich', 'iPhone-Videos auf den PC'],
+  pt: ['Arquivos do PC para o celular', 'Arquivos do Android para o iPhone', 'Compartilhar texto entre dispositivos', 'Solucionar conexão WebRTC', 'Comparativo LocalSend, PairDrop, Snapdrop', 'Vídeos do iPhone para o PC'],
+  it: ['File dal PC al telefono', 'File da Android a iPhone', 'Condividere testo tra dispositivi', 'Risolvere la connessione WebRTC', 'Confronto LocalSend, PairDrop, Snapdrop', 'Video da iPhone a PC'],
+  zh: ['将电脑文件传到手机', '将安卓文件传到 iPhone', '在设备间共享文本', '排查 WebRTC 连接问题', 'LocalSend、PairDrop、Snapdrop 对比', '将 iPhone 视频传到电脑'],
+  ja: ['PCからスマートフォンへファイル転送', 'AndroidからiPhoneへファイル転送', 'デバイス間でテキスト共有', 'WebRTC接続のトラブルシューティング', 'LocalSend・PairDrop・Snapdrop 比較', 'iPhoneの動画をパソコンへ転送'],
+  ar: ['نقل ملفات الكمبيوتر إلى الهاتف', 'نقل ملفات Android إلى iPhone', 'مشاركة النص بين الأجهزة', 'استكشاف مشكلات اتصال WebRTC', 'مقارنة LocalSend وPairDrop وSnapdrop', 'نقل الفيديوهات من الايفون للكمبيوتر']
 };
-const NEW_GUIDE_PATHS = ['/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone', '/partage-texte-entre-appareils', '/depannage-connexion-webrtc', '/comparatif-localsend-pairdrop-snapdrop'];
+const NEW_GUIDE_PATHS = ['/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone', '/partage-texte-entre-appareils', '/depannage-connexion-webrtc', '/comparatif-localsend-pairdrop-snapdrop', '/transfert-video-iphone-pc'];
 
 // Search-result title and description of the institutional pages. The visible H1, breadcrumb and
 // link labels keep the short page title; only <title>, meta description, Open Graph and JSON-LD use these.

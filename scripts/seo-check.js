@@ -41,7 +41,7 @@ async function run() {
   await waitForServer();
   const basePaths = ['/', ...SEO_PAGES.keys()];
   const allPaths = getIndexablePaths();
-  assert.equal(allPaths.length, 135, '135 URL indexables attendues');
+  assert.equal(allPaths.length, 144, '144 URL indexables attendues');
   const internalLinks = new Set();
   const guideImages = new Set();
 

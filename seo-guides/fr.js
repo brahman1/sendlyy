@@ -392,5 +392,57 @@ module.exports = {
       ['Puis-je envoyer d’un iPhone vers un PC Windows ?', 'Oui avec les quatre outils. Sans installation, Sendlyy, PairDrop et Snapdrop fonctionnent dans Safari et dans le navigateur du PC.'],
       ['Pourquoi Sendlyy n’utilise-t-il pas de relais ?', 'Un relais coûte de l’argent et fait transiter vos fichiers par un serveur. Sendlyy reste gratuit et strictement direct, quitte à vous proposer une autre solution réseau en cas d’échec.']
     ]
+  },
+
+  '/transfert-video-iphone-pc': {
+    updatedAt: '2026-12-25',
+    eyebrow: 'Vidéos iPhone → PC',
+    title: 'Transférer des vidéos iPhone vers PC sans câble',
+    heading: 'Comment transférer des vidéos d’un iPhone vers un PC sans câble ?',
+    description: 'Envoyez vos vidéos 4K ou longues de l’iPhone vers un PC Windows depuis le navigateur : sans câble, sans iTunes, sans cloud, en qualité d’origine (.MOV).',
+    lead: 'Les vidéos sont ce qu’il y a de plus pénible à sortir d’un iPhone. Trop lourdes pour un e-mail, compressées par les messageries, bloquées par un iCloud saturé, et l’importation par câble dans Photos de Windows s’arrête souvent au milieu d’un long clip. Sendlyy procède autrement : une page ouverte sur le PC, un QR code scanné avec l’iPhone, et les vidéos passent directement du téléphone à l’ordinateur, dans leur qualité d’origine.',
+    steps: [
+      ['Ouvrir sendlyy.net sur le PC', 'Dans Chrome ou Edge sur votre PC Windows, allez sur sendlyy.net. Un QR code et un code à 6 chiffres s’affichent. Laissez cet onglet ouvert et visible.'],
+      ['Scanner le QR code avec l’iPhone', 'Visez le QR code avec l’appareil photo de l’iPhone et touchez le lien proposé : il s’ouvre dans Safari. Si le scan est peu pratique, ouvrez sendlyy.net sur l’iPhone et saisissez le code à 6 chiffres.'],
+      ['Choisir les vidéos et envoyer', 'Touchez le sélecteur de fichiers, ouvrez votre photothèque et sélectionnez une ou plusieurs vidéos. Touchez Envoyer, puis gardez Safari au premier plan, écran allumé, jusqu’à la fin de la barre de progression.'],
+      ['Télécharger les vidéos sur le PC', 'Chaque vidéo apparaît sur la page du PC à son arrivée. Cliquez sur Télécharger pour l’enregistrer, par défaut dans le dossier Téléchargements de Windows.']
+    ],
+    sections: [
+      {
+        title: 'Pourquoi les vidéos d’iPhone sont plus difficiles à transférer que les photos',
+        paragraphs: ['Une photo pèse quelques mégaoctets. Une vidéo joue dans une autre catégorie : selon Apple, une minute filmée en 4K à 60 images par seconde occupe environ 400 Mo, et environ 170 Mo à 30 images par seconde. Dix minutes de spectacle d’école ou de discours de mariage atteignent vite plusieurs gigaoctets.', 'C’est ce poids qui met en échec les méthodes habituelles. L’e-mail refuse la pièce jointe, WhatsApp et les autres messageries recompressent le clip, l’offre gratuite d’iCloud est pleine, et l’importation par câble peut échouer sur un seul gros fichier. Envoyer la vidéo directement d’un appareil à l’autre évite le détour par un serveur et l’attente du téléversement.']
+      },
+      {
+        title: 'Qualité d’origine : le fichier .MOV arrive tel qu’il a été filmé',
+        paragraphs: ['Sendlyy ne convertit rien et ne recompresse rien. Le PC reçoit le fichier que l’iPhone lui remet, en général un .MOV enregistré en HEVC (H.265), avec sa définition, sa cadence d’images et son audio inchangés. Pour une longue vidéo, iOS peut afficher brièvement « Préparation » avant le départ : c’est l’iPhone qui prépare le fichier, pas Sendlyy qui le modifie.', 'La difficulté se situe côté Windows : le HEVC n’est pas toujours lisible d’emblée. Si la vidéo s’ouvre avec le son mais une image noire, ou ne s’ouvre pas du tout, installez les Extensions vidéo HEVC depuis le Microsoft Store, ou lisez simplement le fichier avec VLC, gratuit, qui prend en charge le .MOV et le HEVC.']
+      },
+      {
+        title: 'Envoyer des vidéos 4K de plusieurs gigaoctets',
+        paragraphs: ['Sendlyy ne fixe pas de plafond de taille, mais les très grosses vidéos dépendent du navigateur et de l’espace libre sur l’appareil qui reçoit. Sur un PC équipé d’un Chrome ou d’un Edge récent, les gros fichiers sont écrits sur le disque au fur et à mesure de leur arrivée au lieu d’être gardés en mémoire : plusieurs Go sont donc possibles. D’autres navigateurs peuvent atteindre leurs limites plus tôt.', 'Un transfert ne se poursuit pas en arrière-plan et ne reprend pas après la fermeture de la page : préparez donc les deux appareils avant un envoi long.'],
+        bullets: ['Vérifiez que le PC dispose de plus d’espace libre que le poids total des vidéos', 'Sur l’iPhone, réglez le verrouillage automatique sur Jamais le temps de l’envoi et branchez le chargeur', 'Gardez Safari au premier plan : ne changez pas d’app et ne verrouillez pas le téléphone', 'Restez près de la box ; la bande Wi-Fi 5 GHz est nettement plus rapide', 'Envoyez les très longues vidéos une par une plutôt que vingt à la fois']
+      },
+      {
+        title: 'Si l’iPhone et le PC n’arrivent pas à se connecter',
+        paragraphs: ['Sendlyy fonctionne le mieux quand les deux appareils sont sur le même réseau Wi-Fi. Sur certains réseaux, la connexion directe peut échouer : Wi-Fi invité ou d’hôtel qui isole les appareils, VPN actif sur l’un des deux, iPhone repassé discrètement en données mobiles. Coupez le VPN, vérifiez que les deux appareils affichent le même nom de réseau, rechargez la page du PC pour obtenir un nouveau code et réessayez.'],
+        links: [{ label: 'Dépanner une connexion qui ne démarre pas', href: '/depannage-connexion-webrtc' }]
+      },
+      {
+        title: 'Où passent vos vidéos, et où elles ne passent pas',
+        paragraphs: ['Les vidéos vont de l’iPhone au PC par une connexion WebRTC directe, chiffrée en transit par WebRTC. Le serveur de Sendlyy sert seulement à mettre les deux navigateurs en relation ; les vidéos n’y sont pas stockées. Aucun compte à créer, rien à installer, et le service est gratuit.', 'Une fois les deux appareils connectés, chacun peut envoyer à l’autre. La même session permet donc de renvoyer un fichier du PC vers l’iPhone.']
+      },
+      {
+        title: 'Des photos ou des documents plutôt que des vidéos ?',
+        paragraphs: ['La méthode est la même, mais les questions changent : le HEIC pour les images, l’app Fichiers et iCloud Drive pour les documents. Chaque cas a son guide.'],
+        links: [{ label: 'Transférer des photos iPhone vers PC', href: '/transfert-photo-iphone-pc' }, { label: 'Transférer des fichiers iPhone vers PC', href: '/transfert-fichier-iphone-vers-pc' }]
+      }
+    ],
+    faq: [
+      ['La vidéo perd-elle en qualité pendant le transfert ?', 'Non. Sendlyy ne la recompresse pas et ne la convertit pas. Une vidéo 4K en HEVC reste un fichier .MOV 4K en HEVC sur le PC.'],
+      ['Quelle taille de vidéo peut-on envoyer ?', 'Il n’y a pas de plafond fixe. Tout dépend du navigateur et de l’espace disque libre sur le PC. Avec un Chrome ou un Edge récent, plusieurs Go sont possibles ; au-delà, envoyez les vidéos une par une.'],
+      ['Puis-je verrouiller l’iPhone ou changer d’app pendant l’envoi ?', 'Non. iOS met Safari en pause en arrière-plan, ce qui interrompt le transfert. Gardez la page au premier plan et l’écran allumé jusqu’à la fin.'],
+      ['Pourquoi ma vidéo n’a-t-elle pas d’image sur Windows ?', 'Le fichier est intact, mais Windows n’a pas le codec HEVC. Installez les Extensions vidéo HEVC du Microsoft Store ou ouvrez la vidéo avec VLC.'],
+      ['Les vidéos sont-elles supprimées de l’iPhone ?', 'Non. Le PC reçoit une copie. Les originaux restent dans votre photothèque tant que vous ne les supprimez pas vous-même.'],
+      ['Est-ce que cela fonctionne si mes vidéos sont dans iCloud ?', 'Oui, mais si « Optimiser le stockage de l’iPhone » est activé, l’iPhone doit d’abord télécharger l’original depuis iCloud, ce qui peut prendre un moment avant le début de l’envoi.']
+    ]
   }
 };

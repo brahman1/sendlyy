@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const GUIDE_PATHS = [
   '/transfert-fichier-iphone-vers-pc', '/transfert-photo-iphone-pc', '/transfert-fichier-android-pc',
   '/alternative-airdrop-windows', '/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone',
-  '/partage-texte-entre-appareils', '/depannage-connexion-webrtc', '/comparatif-localsend-pairdrop-snapdrop'
+  '/partage-texte-entre-appareils', '/depannage-connexion-webrtc', '/comparatif-localsend-pairdrop-snapdrop',
+  '/transfert-video-iphone-pc'
 ];
 const LANGUAGES = ['fr', 'en', 'es', 'de', 'pt', 'it', 'zh', 'ja', 'ar'];
 const INDEXABLE = new Set(['/', ...GUIDE_PATHS, '/aide', '/a-propos', '/privacy', '/terms', '/contact']);
