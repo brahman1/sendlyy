@@ -56,9 +56,14 @@ const LEGACY_HTML_ROUTES = new Map([
   ['/sender.html', '/']
 ]);
 
+// Only our own scripts, styles and connections: the pages load nothing from other sites.
+// 'unsafe-inline' stays because the pages keep their scripts and styles inline.
+const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://sendlyy.net; media-src 'self' blob:; connect-src 'self' wss://sendlyy.net https://cloudflareinsights.com; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'";
+
 function securityHeaders(headers) {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'SAMEORIGIN');
+  headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

@@ -10,6 +10,12 @@ const server = http.createServer(app);
 const wss    = new WebSocketServer({ server });
 
 app.set('trust proxy', 1);
+
+// Same policy as the Worker, so local tests run under the rules production enforces.
+app.use((_req, res, next) => {
+  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://sendlyy.net; media-src 'self' blob:; connect-src 'self' wss://sendlyy.net https://cloudflareinsights.com; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'");
+  next();
+});
 app.disable('x-powered-by');
 
 const PORT   = process.env.PORT   || 3000;
