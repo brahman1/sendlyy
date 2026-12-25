@@ -6,7 +6,7 @@ const SENDER_GRACE_MS = 15 * 1000;
 // Anonymous usage counters: daily totals per event and language only.
 // No IP, cookie, identifier, file name or file size is ever stored.
 const CLIENT_EVENTS = new Set(['transfer_ok', 'transfer_failed', 'ice_failed']);
-const SERVER_EVENTS = new Set(['room_created', 'peer_joined']);
+const SERVER_EVENTS = new Set(['room_created', 'room_home', 'peer_joined']);
 const STATS_RETENTION_DAYS = 400;
 
 function statsLang(value) {
@@ -152,7 +152,8 @@ export default {
         const initialized = await env.ROOMS.getByName(roomId).fetch('https://room.internal/initialize', { method: 'POST', body: JSON.stringify({ lang: roomLang }) });
         if (initialized.status === 409) continue;
         if (!initialized.ok) break;
-        recordStat(env, ctx, 'room_created', url.searchParams.get('lang'));
+        // Rooms the home page opens by itself are counted apart from deliberate ones.
+        recordStat(env, ctx, url.searchParams.get('src') === 'home' ? 'room_home' : 'room_created', url.searchParams.get('lang'));
         const publicOrigin = /^(?:localhost|127\.0\.0\.1)$/.test(url.hostname) ? url.origin : SITE_ORIGIN;
         return withHeaders(Response.json({ roomId, senderUrl: `${publicOrigin}/s/${roomId}` }), { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
       }

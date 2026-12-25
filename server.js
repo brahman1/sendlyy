@@ -158,7 +158,7 @@ app.get('/api/room/new', (req, res) => {
   const host = getCanonicalHost(req);
   const url  = `${host}/s/${id}`;
   console.log(`[room] created ${id} → ${url}`);
-  recordStat('room_created', req.query.lang);
+  recordStat(req.query.src === 'home' ? 'room_home' : 'room_created', req.query.lang);
   res.json({ roomId: id, senderUrl: url });
 });
 

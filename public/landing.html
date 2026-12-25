@@ -11,7 +11,7 @@
   <link rel="icon" href="https://sendlyy.net/favicon.ico" sizes="48x48" />
   <link rel="icon" href="https://sendlyy.net/favicon.svg" sizes="any" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="https://sendlyy.net/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/home-transfer.css?v=20260831-1" />
+  <link rel="stylesheet" href="/home-transfer.css?v=20261225-1" />
 
   <meta name="author" content="Sendlyy" />
   <meta name="msvalidate.01" content="99C4C515386915FF99D97F8441DA90B8" />
@@ -449,6 +449,10 @@
   <link rel="alternate" hreflang="x-default" href="https://sendlyy.net/" />
 </head>
 <body>
+  <script>
+    // Wide screens get the receiver (QR code) straight in the hero: reserve its place before paint.
+    if (matchMedia('(min-width: 1000px)').matches) document.documentElement.classList.add('has-receiver');
+  </script>
   <div class="bg-mesh" aria-hidden="true"></div>
 
   <!-- Session expirée banner (affiché si ?expired=1 dans l'URL) -->
@@ -480,6 +484,7 @@
   <!-- ── Hero ────────────────────────────────────────────────────────────── -->
   <section id="hero" aria-labelledby="hero-title">
     <div class="hero-inner">
+      <div class="hero-copy">
       <div class="hero-badge" id="hero-badge" data-i18n="heroBadge">🔒 Direct · P2P · Chiffré</div>
 
       <h1 id="hero-title" data-i18n="heroTitle">
@@ -517,6 +522,9 @@
         <span id="hero-note-2">Sans stockage</span>
         <span id="hero-note-3">Gratuit</span>
       </div>
+      </div>
+
+      <aside class="hero-receiver" id="hero-receiver" data-lang="fr"></aside>
 
       <div class="scroll-down" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -854,6 +862,6 @@
     observer.observe(el);
   });
   </script>
-  <script src="/home-transfer.js?v=20261204-1"></script>
+  <script src="/home-transfer.js?v=20261225-1"></script>
 </body>
 </html>

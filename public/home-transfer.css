@@ -112,3 +112,48 @@
 @media (prefers-reduced-motion: reduce) {
   .transfer-card { transition: none; }
 }
+
+/* ── Receiver in the hero (wide screens): the QR code is there on arrival ── */
+.hero-receiver { display: none; }
+
+@media (min-width: 1000px) {
+  .has-receiver #hero { text-align: start; }
+  .has-receiver .hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: center;
+    gap: 64px;
+    width: 100%;
+    max-width: 1160px;
+  }
+  .has-receiver .hero-sub { margin-inline: 0; }
+  .has-receiver .hero-note { justify-content: flex-start; }
+  .has-receiver .transfer-choice { width: min(100%, 420px); margin-inline: 0; }
+  .has-receiver .transfer-options { grid-template-columns: 1fr; }
+  /* This device already receives: only "Send" needs a button. */
+  .has-receiver .transfer-choice-title,
+  .has-receiver .transfer-card.receive { display: none; }
+  .has-receiver .scroll-down { display: none; }
+  .has-receiver .hero-receiver { display: block; min-height: 430px; }
+}
+
+.hero-receiver iframe {
+  display: block;
+  width: 100%;
+  height: 430px;
+  border: 0;
+  background: transparent;
+}
+
+/* A device connected: the receiver takes the whole window. */
+.hero-receiver.active { display: block; }
+.hero-receiver.active iframe {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100%;
+  height: 100%;
+  background: #0a0a0f;
+}
+html.receiver-active, html.receiver-active body { overflow: hidden; }
+html.receiver-active body > nav { display: none; }

@@ -11,6 +11,15 @@
   <link rel="apple-touch-icon" href="https://sendlyy.net/apple-touch-icon.png" />
 
   <meta name="robots" content="noindex" />
+  <script>
+    // Compact mode: the home page shows this receiver inside a frame until a device connects.
+    if (window.top !== window && new URLSearchParams(location.search).has('embed')) {
+      document.documentElement.classList.add('embed');
+      const base = document.createElement('base');
+      base.target = '_top';
+      document.head.appendChild(base);
+    }
+  </script>
   <script src="/vendor/qrcode-1.0.0.min.js"></script>
   <script src="/vendor/jszip-3.10.1.min.js"></script>
 
@@ -84,6 +93,13 @@
     .dot.linked    { background: var(--accent); }
     .dot.receiving { background: var(--success); animation: pulse-dot .8s infinite; }
     @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* Compact mode inside the home page: only the QR card. */
+    html.embed, html.embed body { background: transparent; }
+    html.embed body { min-height: 0; }
+    html.embed header, html.embed .bg-glow, html.embed .instruction, html.embed .panel-files { display: none; }
+    html.embed main { padding: 0; justify-content: center; }
+    html.embed .panel-qr { width: 100%; }
 
     main {
       position: relative; z-index: 1;
@@ -412,13 +428,38 @@
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────────
+  const EMBED = document.documentElement.classList.contains('embed');
+  let currentRoomId = null;
+  let renewing = false;
+  let renewFailures = 0;
+
+  // Home page frame: switch to the full receiver as soon as a device connects.
+  function leaveEmbed() {
+    if (!document.documentElement.classList.contains('embed')) return;
+    document.documentElement.classList.remove('embed');
+    parent.postMessage({ type: 'sendlyy-receiver-active' }, location.origin);
+  }
+  function reportEmbedSize() {
+    if (!document.documentElement.classList.contains('embed')) return;
+    parent.postMessage({ type: 'sendlyy-receiver-size', height: document.querySelector('main').scrollHeight }, location.origin);
+  }
+
   async function init() {
     applyI18n();
+    await createRoom();
+    if (EMBED && 'ResizeObserver' in window) new ResizeObserver(reportEmbedSize).observe(document.querySelector('main'));
+  }
 
-    // Create a room
-    const res  = await fetch('/api/room/new?lang=' + encodeURIComponent(detectLang()));
+  async function createRoom() {
+    // Rooms opened from the home page frame are counted apart from deliberate ones.
+    const res  = await fetch('/api/room/new?lang=' + encodeURIComponent(detectLang()) + (EMBED ? '&src=home' : ''));
+    if (!res.ok) throw new Error('room ' + res.status);
     const data = await res.json();
     const { roomId, senderUrl } = data;
+    currentRoomId = roomId;
+    // Renewal: drop the socket of the expired room.
+    if (ws) { const stale = ws; ws = null; wsConnecting = false; try { stale.close(); } catch {} }
+    qrContainer.textContent = '';
     // No ?lang= in the link: the room remembers this page's language and opens the sender page in it.
     const senderUrlWithLang = new URL(senderUrl, location.origin).toString();
 
@@ -434,16 +475,39 @@
     });
 
     connectSignaling(roomId);
+    reportEmbedSize();
+  }
+
+  // A room lives 15 minutes. When it is gone and nothing is connected, show a
+  // fresh code instead of a dead one, but only while someone is looking.
+  async function renewRoom() {
+    if (renewing || dataChannelOpen || currentFile) return;
+    if (document.hidden) {
+      document.addEventListener('visibilitychange', renewRoom, { once: true });
+      return;
+    }
+    renewing = true;
+    try {
+      await createRoom();
+    } catch {
+      setTimeout(renewRoom, 30000);
+    } finally {
+      renewing = false;
+    }
   }
 
   // ── WebSocket signaling ───────────────────────────────────────────────────────
   function connectSignaling(roomId) {
-    if (wsConnecting) return;
+    if (wsConnecting || roomId !== currentRoomId) return;
     wsConnecting = true;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}/api/room/${roomId}/websocket`);
+    const socket = new WebSocket(`${proto}://${location.host}/api/room/${roomId}/websocket`);
+    ws = socket;
+    let opened = false;
 
     ws.onopen = () => {
+      opened = true;
+      renewFailures = 0;
       wsConnecting = false;
       ws.send(JSON.stringify({ type: 'register', role: 'receiver', roomId }));
       setStatus('waiting', 'appWaiting');
@@ -458,6 +522,7 @@
         return;
       }
       if (msg.type === 'sender-connected') {
+        leaveEmbed();
         setStatus('linked', 'appLinked');
         showToast(t('appPhoneConnected'));
         if (!dataChannelOpen) await startWebRTC();
@@ -480,7 +545,17 @@
       }
     };
 
-    ws.onclose = () => setTimeout(() => connectSignaling(roomId), 2000);
+    ws.onclose = (event) => {
+      if (ws !== socket) return;
+      wsConnecting = false;
+      // Expired room (closed by the server, or refused on reconnect): get a new one.
+      if (event.code === 1001) return renewRoom();
+      if (!opened) {
+        renewFailures += 1;
+        return setTimeout(renewRoom, Math.min(2000 * 2 ** renewFailures, 60000));
+      }
+      setTimeout(() => connectSignaling(roomId), 2000);
+    };
   }
 
   // ── WebRTC ────────────────────────────────────────────────────────────────────
