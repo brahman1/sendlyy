@@ -6,7 +6,7 @@
 .transfer-choice-title {
   margin: 0 0 14px;
   color: #dfe3ee;
-  font-size: .86rem;
+  font-size: .875rem;
   font-weight: 700;
   text-align: center;
 }
@@ -48,7 +48,7 @@
   width: 46px;
   height: 46px;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 12px;
   color: #fff;
   background: linear-gradient(135deg, #6c63ff, #8b7dff);
   font-size: 1.25rem;
@@ -63,8 +63,8 @@
 .transfer-card-copy { min-width: 0; }
 .transfer-card strong,
 .transfer-card small { display: block; }
-.transfer-card strong { margin-bottom: 4px; font-size: .98rem; }
-.transfer-card small { color: #aeb5c5; font-size: .76rem; line-height: 1.35; }
+.transfer-card strong { margin-bottom: 4px; font-size: 1rem; }
+.transfer-card small { color: #aeb5c5; font-size: .75rem; line-height: 1.35; }
 
 .send-code-panel {
   width: min(100%, 560px);
@@ -78,7 +78,7 @@
 }
 
 .send-code-panel[hidden] { display: none; }
-.send-code-panel label { display: block; margin-bottom: 8px; color: #dfe3ee; font-size: .78rem; font-weight: 700; }
+.send-code-panel label { display: block; margin-bottom: 8px; color: #dfe3ee; font-size: .75rem; font-weight: 700; }
 .send-code-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; }
 
 .send-code-panel input {
@@ -87,7 +87,7 @@
   height: 48px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 11px;
+  border-radius: 12px;
   outline: none;
   color: #fff;
   background: #0d0c16;
@@ -98,7 +98,7 @@
 }
 
 .send-code-panel input:focus { border-color: #8176ff; box-shadow: 0 0 0 3px rgba(108, 99, 255, .16); }
-.send-code-submit { min-height: 48px; padding: 0 18px; border: 0; border-radius: 11px; color: #fff; background: linear-gradient(135deg, #6c63ff, #8b7dff); font: 750 .86rem/1 system-ui, sans-serif; cursor: pointer; }
+.send-code-submit { min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #6c63ff, #8b7dff); font: 750 .86rem/1 system-ui, sans-serif; cursor: pointer; }
 .send-code-submit:hover { filter: brightness(1.08); }
 .send-code-error { min-height: 1.1em; margin: 8px 0 0; color: #fda4af; font-size: .75rem; }
 

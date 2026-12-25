@@ -12,7 +12,7 @@
   <link rel="icon" href="https://sendlyy.net/favicon.svg" sizes="any" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="https://sendlyy.net/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="/home-transfer.css?v=20261225-1" />
+  <link rel="stylesheet" href="/home-transfer.css?v=20261225-2" />
 
   <meta name="author" content="Sendlyy" />
   <meta name="msvalidate.01" content="99C4C515386915FF99D97F8441DA90B8" />
@@ -70,7 +70,10 @@
     ]
   }
   </script>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -84,13 +87,13 @@
       --success:  #34d399;
       --text:     #e2e8f0;
       --muted:    #94a3b8;
-      --radius:   20px;
+      --radius:   16px;
     }
 
     html { scroll-behavior: smooth; }
 
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg); color: var(--text);
       overflow-x: hidden; line-height: 1.6;
     }
@@ -117,24 +120,24 @@
       direction: ltr;
       unicode-bidi: isolate;
       display: flex; align-items: center; gap: 10px;
-      font-size: 1.15rem; font-weight: 800; letter-spacing: -.4px;
+      font-size: 1.125rem; font-weight: 800; letter-spacing: -.4px;
       color: var(--text); text-decoration: none;
     }
     .nav-logo .dot { color: var(--accent); }
 
     #lang-select {
       background: var(--surface2); border: 1px solid var(--border);
-      color: var(--text); font-family: inherit; font-size: .82rem; font-weight: 500;
-      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      color: var(--text); font-family: inherit; font-size: .875rem; font-weight: 500;
+      padding: 8px 14px; border-radius: 12px; cursor: pointer;
       outline: none; transition: border-color .2s, background .2s;
     }
     #lang-select:hover, #lang-select:focus { border-color: var(--accent); background: rgba(108,99,255,0.12); }
     #lang-select option { background-color: #12121a; color: #f1f5f9; }
 
     .nav-cta {
-      padding: 9px 20px; border-radius: 10px;
+      padding: 9px 20px; border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff; font-weight: 600; font-size: .82rem;
+      color: #fff; font-weight: 600; font-size: .875rem;
       text-decoration: none; border: none; cursor: pointer;
       transition: opacity .2s, transform .15s;
     }
@@ -195,7 +198,7 @@
 
     .btn-primary {
       display: inline-flex; align-items: center; gap: 10px;
-      padding: 15px 32px; border-radius: 14px;
+      padding: 15px 32px; border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #fff; font-weight: 700; font-size: 1rem;
       text-decoration: none; border: none; cursor: pointer;
@@ -205,7 +208,7 @@
     .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 70px rgba(108,99,255,.6); }
 
     .hero-note {
-      font-size: .8rem; color: var(--muted);
+      font-size: .75rem; color: var(--muted);
       display: flex; align-items: center; justify-content: center; gap: 16px;
       flex-wrap: wrap;
     }
@@ -220,7 +223,7 @@
     @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(8px)} }
 
     .section-label {
-      font-size: .7rem; letter-spacing: .15em; text-transform: uppercase;
+      font-size: .75rem; letter-spacing: .15em; text-transform: uppercase;
       color: var(--accent2); font-weight: 700; margin-bottom: 12px;
     }
 
@@ -246,14 +249,14 @@
     .step-card:hover { transform: translateY(-6px); border-color: rgba(108,99,255,.3); }
 
     .step-num {
-      width: 48px; height: 48px; border-radius: 14px;
+      width: 48px; height: 48px; border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       display: flex; align-items: center; justify-content: center;
-      font-size: 1.2rem; font-weight: 800; margin-bottom: 20px;
+      font-size: 1.25rem; font-weight: 800; margin-bottom: 20px;
     }
 
-    .step-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
-    .step-card p  { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+    .step-card h3 { font-size: 1.125rem; font-weight: 700; margin-bottom: 10px; }
+    .step-card p  { font-size: .875rem; color: var(--muted); line-height: 1.65; }
 
     #why { padding: 100px 0; background: rgba(255,255,255,.015); }
 
@@ -272,10 +275,11 @@
     .feature-card:hover { transform: translateY(-4px); border-color: rgba(108,99,255,.25); }
 
     .feature-icon {
-      font-size: 2rem; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: var(--accent2);
     }
+    .feature-icon .swap { color: var(--muted); }
     .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
-    .feature-card p  { font-size: .85rem; color: var(--muted); line-height: 1.6; }
+    .feature-card p  { font-size: .875rem; color: var(--muted); line-height: 1.6; }
     .guide-links {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
       margin-top: 28px;
@@ -284,7 +288,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 18px;
       padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px;
       color: var(--text); background: rgba(255,255,255,.018);
-      font-size: .85rem; font-weight: 650; text-decoration: none;
+      font-size: .875rem; font-weight: 650; text-decoration: none;
       transition: border-color .2s, transform .2s;
     }
     .guide-link .guide-arrow { color: var(--accent2); white-space: nowrap; }
@@ -299,8 +303,8 @@
       background: var(--surface2); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 32px 24px;
     }
-    .security-card h3 { font-size: 1.05rem; font-weight: 700; color: var(--accent2); margin-bottom: 10px; }
-    .security-card p { font-size: .86rem; color: var(--muted); line-height: 1.65; }
+    .security-card h3 { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+    .security-card p { font-size: .875rem; color: var(--muted); line-height: 1.65; }
 
     /* ── Speed / Formats Section ────────────────────────────────────────── */
     #speed { padding: 100px 0; background: rgba(255,255,255,.015); }
@@ -311,14 +315,14 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 32px 24px;
     }
-    .speed-card h3 { font-size: 1.05rem; font-weight: 700; color: var(--accent3); margin-bottom: 10px; }
-    .speed-card p { font-size: .86rem; color: var(--muted); line-height: 1.65; }
+    .speed-card h3 { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+    .speed-card p { font-size: .875rem; color: var(--muted); line-height: 1.65; }
 
     #compare { padding: 100px 0; }
 
     .compare-table {
       width: 100%; border-collapse: collapse; margin-top: 40px;
-      font-size: .88rem;
+      font-size: .875rem;
     }
     .compare-table th {
       padding: 14px 20px; text-align: left;
@@ -332,7 +336,8 @@
     .compare-table tr:hover td { background: rgba(255,255,255,.02); }
     .compare-table .yes { color: var(--success); }
     .compare-table .no  { color: #f87171; }
-    .compare-table .hl  { font-weight: 700; color: var(--accent2); }
+    .compare-table .hl  { font-weight: 700; color: var(--success); }
+    .compare-table th.hl { color: var(--accent2); }
 
     #faq { padding: 100px 0; }
 
@@ -341,7 +346,7 @@
     .faq-item {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
     }
 
@@ -349,7 +354,7 @@
       width: 100%; padding: 20px 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
       background: none; border: none; cursor: pointer;
-      font-family: inherit; font-size: .92rem; font-weight: 600;
+      font-family: inherit; font-size: .875rem; font-weight: 600;
       color: var(--text); text-align: left;
     }
     .faq-q svg { flex-shrink: 0; transition: transform .3s; color: var(--muted); }
@@ -358,7 +363,7 @@
     .faq-a {
       max-height: 0; overflow: hidden;
       transition: max-height .35s ease, padding .3s;
-      font-size: .86rem; color: var(--muted); line-height: 1.7;
+      font-size: .875rem; color: var(--muted); line-height: 1.7;
       padding: 0 24px;
     }
     .faq-item.open .faq-a { max-height: 200px; padding: 0 24px 20px; }
@@ -370,7 +375,7 @@
     .cta-box {
       background: linear-gradient(135deg, rgba(108,99,255,.15), rgba(167,139,250,.1));
       border: 1px solid rgba(108,99,255,.25);
-      border-radius: 28px;
+      border-radius: 24px;
       padding: 64px 40px;
     }
 
@@ -387,7 +392,7 @@
       position: relative; z-index: 10;
       border-top: 1px solid var(--border);
       padding: 28px 0;
-      font-size: .84rem; color: var(--muted);
+      font-size: .875rem; color: var(--muted);
       background: #06060c; overflow: hidden;
     }
     .footer-inner {
@@ -411,12 +416,12 @@
       body > nav { padding: 14px 20px; }
       .steps, .features, .security-grid, .speed-grid { grid-template-columns: 1fr; }
       .guide-links { grid-template-columns: 1fr; }
-      .compare-table { font-size: .78rem; }
+      .compare-table { font-size: .75rem; }
       .compare-table th, .compare-table td { padding: 10px 12px; }
       
       /* Mobile Nav Fixes */
       .nav-cta { display: none; }
-      #lang-select { padding: 7px 12px; font-size: 0.8rem; }
+      #lang-select { padding: 7px 12px; font-size: .75rem; }
 
       #hero { padding: 104px 20px 60px; min-height: 0; }
     }
@@ -424,8 +429,8 @@
       .footer-inner { flex-direction: column; align-items: center; text-align: center; }
       h1 { font-size: clamp(2.2rem, 8vw, 2.6rem); }
       .nav-right { gap: 6px; }
-      .nav-cta { padding: 8px 12px; font-size: 0.75rem; }
-      #lang-select { padding: 7px 10px; font-size: 0.75rem; }
+      .nav-cta { padding: 8px 12px; font-size: .75rem; }
+      #lang-select { padding: 7px 10px; font-size: .75rem; }
     }
     
     /* RTL support */
@@ -433,6 +438,9 @@
     [dir="rtl"] .footer-inner { flex-direction: row-reverse; }
     [dir="rtl"] .compare-table th, [dir="rtl"] .compare-table td { text-align: right; }
     [dir="rtl"] .faq-q { text-align: right; }
+  
+    :focus-visible { outline: 2px solid var(--accent2, #a78bfa); outline-offset: 2px; border-radius: 4px; }
+    #lang-select { min-height: 40px; }
   </style>
   <link rel="canonical" href="https://sendlyy.net/" />
   <link rel="alternate" hreflang="fr-FR" href="https://sendlyy.net/" />
@@ -454,14 +462,14 @@
   <div class="bg-mesh" aria-hidden="true"></div>
 
   <!-- Session expirée banner (affiché si ?expired=1 dans l'URL) -->
-  <div id="expired-banner" style="display:none; background:rgba(248,113,113,.12); border-bottom:1px solid rgba(248,113,113,.25); padding:10px 24px; text-align:center; font-size:.82rem; color:#fca5a5; position:relative; z-index:200;" data-i18n="expiredBanner">
-    ⚠️ Session expirée ou QR code invalide. Rescannez un nouveau QR code
+  <div id="expired-banner" style="display:none; background:rgba(248,113,113,.12); border-bottom:1px solid rgba(248,113,113,.25); padding:10px 24px; text-align:center; font-size:.875rem; color:#fca5a5; background-color:#1c1014; position:fixed; left:0; right:0; z-index:90;" role="alert" data-i18n="expiredBanner">
+    Session expirée ou QR code invalide. Rescannez un nouveau QR code
   </div>
 
   <!-- ── Navigation ──────────────────────────────────────────────────────── -->
   <nav role="navigation" aria-label="Navigation principale">
     <a href="/" class="nav-logo" aria-label="Sendlyy — Accueil">
-      <svg class="logo-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M7 17 17 7"/><path d="M9 7h8v8"/><path d="M4 12v6a2 2 0 0 0 2 2h6"/></svg> Send<span class="dot">lyy</span>
+      <svg class="logo-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M7 17 17 7"/><path d="M9 7h8v8"/><path d="M4 12v6a2 2 0 0 0 2 2h6"/></svg><span class="wordmark">Send<span class="dot">lyy</span></span>
     </a>
     <div class="nav-right">
       <select id="lang-select" aria-label="Choisir la langue" onchange="location.href=this.value">
@@ -535,7 +543,7 @@
   <!-- ── How it works ────────────────────────────────────────────────────── -->
   <section id="how" aria-labelledby="how-title">
     <div class="container">
-      <div class="section-label" data-i18n="processLabel">✦ Processus</div>
+      <div class="section-label" data-i18n="processLabel">Processus</div>
       <h2 class="section-title" id="how-title" data-i18n="howTitle">Comment ça marche</h2>
 
       <div class="steps">
@@ -561,22 +569,22 @@
   <!-- ── Why Sendlyy ────────────────────────────────────────────────────── -->
   <section id="why" aria-labelledby="why-title">
     <div class="container">
-      <div class="section-label" data-i18n="featuresLabel">✦ Avantages</div>
+      <div class="section-label" data-i18n="featuresLabel">Avantages</div>
       <h2 class="section-title" id="why-title" data-i18n="whyTitle">Pourquoi Sendlyy ?</h2>
 
       <div class="features">
         <article class="feature-card">
-          <div class="feature-icon" aria-hidden="true">🔒</div>
+          <div class="feature-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
           <h3 data-i18n="featureP2p">Transfert 100 % P2P</h3>
           <p data-i18n="featureP2pDesc">Aucun fichier ne touche nos serveurs. Connexion directe, chiffrée.</p>
         </article>
         <article class="feature-card">
-          <div class="feature-icon" aria-hidden="true">⚡</div>
+          <div class="feature-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></div>
           <h3 data-i18n="featureSpeed">Vitesse maximale</h3>
           <p data-i18n="featureSpeedDesc">Limité uniquement par votre Wi-Fi local — souvent 50 Mo/s et plus.</p>
         </article>
         <article class="feature-card">
-          <div class="feature-icon" aria-hidden="true">📲</div>
+          <div class="feature-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></div>
           <h3 data-i18n="featureZero">Zéro installation</h3>
           <p data-i18n="featureZeroDesc">Fonctionne directement dans le navigateur. Pas d'app à télécharger.</p>
         </article>
@@ -587,7 +595,7 @@
   <!-- ── Security & Privacy Section ──────────────────────────────────────── -->
   <section id="security" aria-labelledby="security-title">
     <div class="container">
-      <div class="section-label" data-i18n="secSecurityLabel">✦ Sécurité</div>
+      <div class="section-label" data-i18n="secSecurityLabel">Sécurité</div>
       <h2 class="section-title" id="security-title" data-i18n="secSecurityTitle">Confidentialité & Chiffrement absolu</h2>
 
       <div class="security-grid">
@@ -610,7 +618,7 @@
   <!-- ── Speed & Formats Section ────────────────────────────────────────── -->
   <section id="speed" aria-labelledby="speed-title">
     <div class="container">
-      <div class="section-label" data-i18n="secSpeedLabel">✦ Performances</div>
+      <div class="section-label" data-i18n="secSpeedLabel">Performances</div>
       <h2 class="section-title" id="speed-title" data-i18n="secSpeedTitle">Tous vos fichiers, sans aucune limite</h2>
 
       <div class="speed-grid">
@@ -637,24 +645,24 @@
   <!-- ── SEO Guides & Cross-Device Section ─────────────────────────────────── -->
   <section id="guides" style="padding: 100px 0; background: rgba(108,99,255,0.02); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);" aria-labelledby="guides-title">
     <div class="container">
-      <div class="section-label" data-i18n="guideLabel">✦ Compatibilité Universelle</div>
+      <div class="section-label" data-i18n="guideLabel">Compatibilité Universelle</div>
       <h2 class="section-title" id="guides-title" data-i18n="guideTitle">Transfert direct entre tous vos appareils</h2>
       <p style="color: var(--muted); max-width: 680px; margin-bottom: 40px;" data-i18n="guideDesc">Découvrez comment Sendlyy remplace AirDrop, iTunes et les câbles USB encombrants pour transférer vos photos et fichiers en un clin d'œil.</p>
 
       <div class="features">
         <article class="feature-card">
-          <div class="feature-icon" aria-hidden="true">📱 ↔️ 💻</div>
-            <h3 style="color: #fff; font-size: 1.05rem; margin-bottom: 8px;" data-i18n="guideCard1Title">Téléphone ↔ Ordinateur</h3>
+          <div class="feature-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><svg class="swap" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h13m0 0-3-3m3 3-3 3M17 16H4m0 0 3-3m-3 3 3 3"/></svg><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></div>
+            <h3 style="color: #fff; font-size: 1rem; margin-bottom: 8px;" data-i18n="guideCard1Title">Téléphone ↔ Ordinateur</h3>
             <p data-i18n="guideCard1Desc">Envoyez vos photos et vidéos de votre iPhone ou Android vers votre PC/Mac. Vous pouvez également transférer des fichiers depuis votre ordinateur directement vers votre smartphone.</p>
         </article>
         <article class="feature-card">
-          <div class="feature-icon" aria-hidden="true">💻 ↔️ 💻</div>
-            <h3 style="color: #fff; font-size: 1.05rem; margin-bottom: 8px;" data-i18n="guideCard2Title">Ordinateur ↔ Ordinateur</h3>
+          <div class="feature-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><svg class="swap" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h13m0 0-3-3m3 3-3 3M17 16H4m0 0 3-3m-3 3 3 3"/></svg><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></div>
+            <h3 style="color: #fff; font-size: 1rem; margin-bottom: 8px;" data-i18n="guideCard2Title">Ordinateur ↔ Ordinateur</h3>
             <p data-i18n="guideCard2Desc">Transférez de gros fichiers ou des dossiers entiers entre deux ordinateurs portables ou fixes (Windows/Mac) sans utiliser de clé USB ni de disque dur externe.</p>
         </article>
         <article class="feature-card">
-          <div class="feature-icon" aria-hidden="true">📱 ↔️ 📱</div>
-            <h3 style="color: #fff; font-size: 1.05rem; margin-bottom: 8px;" data-i18n="guideCard3Title">Téléphone ↔ Téléphone</h3>
+          <div class="feature-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><svg class="swap" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h13m0 0-3-3m3 3-3 3M17 16H4m0 0 3-3m-3 3 3 3"/></svg><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></div>
+            <h3 style="color: #fff; font-size: 1rem; margin-bottom: 8px;" data-i18n="guideCard3Title">Téléphone ↔ Téléphone</h3>
             <p data-i18n="guideCard3Desc">Partagez instantanément des photos ou du texte entre deux smartphones (iOS ou Android) posés côte à côte, simplement en scannant le QR Code.</p>
         </article>
       </div>
@@ -676,7 +684,7 @@
   <!-- ── Comparison ───────────────────────────────────────────────────────── -->
   <section id="compare" aria-labelledby="compare-title">
     <div class="container">
-      <div class="section-label" data-i18n="compareLabel">✦ Comparaison</div>
+      <div class="section-label" data-i18n="compareLabel">Comparaison</div>
       <h2 class="section-title" id="compare-title" data-i18n="compareTitle">Sendlyy vs. les alternatives</h2>
 
       <table class="compare-table" aria-label="Comparaison des solutions de transfert de fichiers">
@@ -740,7 +748,7 @@
   <!-- ── FAQ ─────────────────────────────────────────────────────────────── -->
   <section id="faq" aria-labelledby="faq-title">
     <div class="container">
-      <div class="section-label" data-i18n="faqLabel">✦ FAQ</div>
+      <div class="section-label" data-i18n="faqLabel">FAQ</div>
       <h2 class="section-title" id="faq-title" data-i18n="faqTitle">Questions fréquentes</h2>
       <div class="faq-list" id="faq-list">
         <div class="faq-item"><button class="faq-q" aria-expanded="false" aria-controls="faq-a-static-1"><span>Comment transférer des fichiers d’un iPhone vers un PC sans câble ?</span></button><div class="faq-a" id="faq-a-static-1">Ouvrez Sendlyy sur le PC, scannez le QR code avec l’iPhone, sélectionnez les fichiers puis lancez l’envoi.</div></div>
@@ -775,7 +783,7 @@
     </div>
   </footer>
 
-  <script src="/i18n.js?v=20261225-3"></script>
+  <script src="/i18n.js?v=20261225-5"></script>
   <script>
   function applyI18n() {
     const lang = 'fr';
@@ -842,7 +850,12 @@
 
   applyI18n();
   if (new URLSearchParams(location.search).get('expired') === '1') {
-    document.getElementById('expired-banner').style.display = 'block';
+    const banner = document.getElementById('expired-banner');
+    banner.style.display = 'block';
+    // Sits just under the fixed header instead of on top of it.
+    const placeBanner = () => { banner.style.top = document.querySelector('body > nav').offsetHeight + 'px'; };
+    placeBanner();
+    addEventListener('resize', placeBanner);
   }
 
   const observer = new IntersectionObserver((entries) => {

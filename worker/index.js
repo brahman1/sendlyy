@@ -229,7 +229,7 @@ export default {
 
     const direct = await env.ASSETS.fetch(request);
     if (direct.status !== 404) {
-      const immutable = /\.(?:png|jpg|jpeg|webp|svg|ico|css|js)$/i.test(url.pathname);
+      const immutable = /\.(?:png|jpg|jpeg|webp|svg|ico|css|js|woff2)$/i.test(url.pathname);
       return withHeaders(direct, { 'Cache-Control': immutable ? 'public, max-age=604800, stale-while-revalidate=86400' : 'public, max-age=300' });
     }
 
