@@ -795,7 +795,7 @@ function localizeLandingContent(html, i) {
 }
 
 function renderLocalizedFaq(items) {
-  return items.map((item, index) => `<div class="faq-item" role="listitem"><button class="faq-q" aria-expanded="false" aria-controls="faq-a-${index}" id="faq-q-${index}"><span>${escapeHtml(item.q)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" id="faq-a-${index}" role="region" aria-labelledby="faq-q-${index}">${escapeHtml(item.a)}</div></div>`).join('');
+  return items.map((item, index) => `<div class="faq-item"><button class="faq-q" aria-expanded="false" aria-controls="faq-a-${index}" id="faq-q-${index}"><span>${escapeHtml(item.q)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="faq-a" id="faq-a-${index}" role="region" aria-labelledby="faq-q-${index}">${escapeHtml(item.a)}</div></div>`).join('');
 }
 
 function renderHomePage(lang) {
