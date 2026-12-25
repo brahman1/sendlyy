@@ -150,9 +150,12 @@ async function createRoom() {
 }
 
 class DirectPeerSession {
-  constructor({ role, roomId, onState, onFileStart, onFileProgress, onFileComplete, onRetry }) {
+  constructor({ role, roomId, pairKey, onState, onFileStart, onFileProgress, onFileComplete, onRetry }) {
     this.role = role;
     this.roomId = roomId;
+    // Key carried by a scanned QR code or a pasted link; without it the web receiver asks for approval.
+    this.pairKey = pairKey || null;
+    this.paired = role !== 'sender';
     this.onState = onState;
     this.onFileStart = onFileStart;
     this.onFileProgress = onFileProgress;
@@ -277,7 +280,16 @@ class DirectPeerSession {
     channel.bufferedAmountLowThreshold = 256 * 1024;
     channel.addEventListener('open', () => {
       connectionHelp.connected();
-      this.onState?.('connected', 'statusConnected');
+      if (this.role !== 'sender') {
+        this.onState?.('connected', 'statusConnected');
+        return;
+      }
+      // Sending waits until the other device accepts this one (at once when the key matches).
+      this.paired = false;
+      this.onState?.('waiting', 'statusJoining');
+      try { channel.send(JSON.stringify({ type: 'pair', key: this.pairKey })); } catch {}
+      // An older receiving page does not answer: carry on as before after a short wait.
+      this.pairTimer = setTimeout(() => this.markPaired(channel), 2500);
     });
     channel.addEventListener('close', () => {
       if (this.currentMeta) connectionHelp.report('transfer_failed');
@@ -293,14 +305,39 @@ class DirectPeerSession {
     }
   }
 
+  markPaired(channel) {
+    clearTimeout(this.pairTimer);
+    if (this.channel !== channel || this.paired) return;
+    this.paired = true;
+    this.onState?.('connected', 'statusConnected');
+  }
+
   isReady() {
     return this.channel?.readyState === 'open';
+  }
+
+  // Connected and accepted by the other device.
+  canSend() {
+    return this.isReady() && this.paired;
   }
 
   async handleData(data) {
     if (typeof data === 'string') {
       let message;
       try { message = JSON.parse(data); } catch { return; }
+      if (message.type === 'pair') {
+        // This app shows no approval prompt: it accepts whoever was given its code, as before.
+        try { this.channel.send(JSON.stringify({ type: 'paired' })); } catch {}
+        return;
+      }
+      if (message.type === 'paired' || message.type === 'hello') {
+        this.markPaired(this.channel);
+        return;
+      }
+      if (message.type === 'pair-pending') {
+        clearTimeout(this.pairTimer);
+        return;
+      }
       if (message.type === 'file-ack') {
         this.ackWaiters.get(message.id)?.();
         this.ackWaiters.delete(message.id);
@@ -335,7 +372,7 @@ class DirectPeerSession {
   }
 
   async sendFiles(files, onProgress) {
-    if (!this.isReady()) throw new Error(t('notReady'));
+    if (!this.canSend()) throw new Error(t('notReady'));
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0) || 1;
     let completedBytes = 0;
     for (let index = 0; index < files.length; index += 1) {
@@ -606,7 +643,7 @@ function renderSelectedFiles() {
     });
     selectedFilesList.append(row);
   });
-  sendButton.disabled = !selectedFiles.length || !session?.isReady();
+  sendButton.disabled = !selectedFiles.length || !session?.canSend();
   sendButton.textContent = selectedFiles.length
     ? t('sendItems', { count: selectedFiles.length, s: selectedFiles.length > 1 ? 's' : '' })
     : t('sendFiles');
@@ -628,6 +665,7 @@ async function joinRoom(candidate) {
   session = new DirectPeerSession({
     role: 'sender',
     roomId,
+    pairKey: String(candidate || '').match(/#k=([0-9a-f]{8,64})/)?.[1],
     onState: async (state, key) => {
       setStatus('send', state, key);
       renderSelectedFiles();
@@ -801,7 +839,7 @@ document.querySelector('#scan-button').addEventListener('click', async () => {
 });
 
 sendButton.addEventListener('click', async () => {
-  if (!selectedFiles.length || !session?.isReady()) return;
+  if (!selectedFiles.length || !session?.canSend()) return;
   sendButton.disabled = true;
   sendProgressWrap.classList.remove('hidden');
   sendProgress.style.width = '0%';
