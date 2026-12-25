@@ -477,14 +477,14 @@ function renderSeoPageLegacy(page) {
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png">
   <meta name="twitter:image:alt" content="Sendlyy — transfert direct de fichiers entre appareils">
   <script type="application/ld+json">${renderJsonLdLegacy(page)}</script>
-  <script src="/i18n.js?v=20261224-1" defer></script>
+  <script src="/i18n.js?v=20261225-1" defer></script>
   <script src="/content-i18n.js?v=20260824-2" defer></script>
 </head>
 <body data-page-path="${page.path}" data-page-kind="${page.kind}">
   <a class="skip-link" href="#contenu" data-content-i18n="skip">Aller au contenu</a>
   <header class="site-header">
     <nav aria-label="Navigation principale">
-      <a class="brand" href="/" aria-label="Sendlyy — Accueil"><span aria-hidden="true">📡</span> Send<span>lyy</span></a>
+      <a class="brand" href="/" aria-label="Sendlyy — Accueil"><svg class="logo-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M7 17 17 7"/><path d="M9 7h8v8"/><path d="M4 12v6a2 2 0 0 0 2 2h6"/></svg> Send<span>lyy</span></a>
       <div class="nav-links">
         <a href="/aide" data-content-i18n="help">Aide</a>
         <a href="/a-propos" data-content-i18n="about">À propos</a>
@@ -533,6 +533,64 @@ const NEW_GUIDE_TITLES = {
   ar: ['نقل ملفات الكمبيوتر إلى الهاتف', 'نقل ملفات Android إلى iPhone', 'مشاركة النص بين الأجهزة', 'استكشاف مشكلات اتصال WebRTC', 'مقارنة LocalSend وPairDrop وSnapdrop']
 };
 const NEW_GUIDE_PATHS = ['/transfert-fichier-pc-telephone', '/transfert-fichier-android-iphone', '/partage-texte-entre-appareils', '/depannage-connexion-webrtc', '/comparatif-localsend-pairdrop-snapdrop'];
+
+// Search-result title and description of the institutional pages. The visible H1, breadcrumb and
+// link labels keep the short page title; only <title>, meta description, Open Graph and JSON-LD use these.
+const PAGE_META = {
+  '/aide': {
+    en: ['Help: connect two devices and fix transfer issues', 'Sendlyy help: start a session, scan the QR code or type the six-digit code, and what to check when two devices on the same Wi-Fi will not connect.'],
+    es: ['Ayuda: conectar dos dispositivos y resolver fallos', 'Ayuda de Sendlyy: crea una sesión, escanea el código QR o escribe el código de seis dígitos y revisa qué hacer si dos dispositivos no se conectan.'],
+    de: ['Hilfe: Geräte verbinden und Übertragung starten', 'Sendlyy-Hilfe: Sitzung erstellen, QR-Code scannen oder sechsstelligen Code eingeben – und was zu prüfen ist, wenn sich zwei Geräte nicht verbinden.'],
+    pt: ['Ajuda: conectar dois aparelhos e resolver falhas', 'Ajuda do Sendlyy: crie uma sessão, escaneie o QR code ou digite o código de seis dígitos e veja o que verificar se dois aparelhos não se conectam.'],
+    it: ['Aiuto: collegare due dispositivi e inviare file', 'Aiuto Sendlyy: crea una sessione, scansiona il codice QR o inserisci il codice a sei cifre e scopri cosa controllare se due dispositivi non si collegano.'],
+    zh: ['帮助：连接两台设备并解决传输问题', 'Sendlyy 帮助：如何创建会话、扫描二维码或输入六位数代码，以及两台设备在同一 Wi-Fi 下无法连接时应检查哪些设置。'],
+    ja: ['ヘルプ：デバイスの接続方法とトラブル対処', 'Sendlyyのヘルプ。セッションの作成、QRコードの読み取りや6桁コードの入力方法、同じWi-Fiにある2台がつながらないときの確認ポイントをまとめています。'],
+    ar: ['المساعدة: ربط جهازين وحل مشكلات النقل', 'مساعدة Sendlyy: طريقة إنشاء جلسة ومسح رمز QR أو إدخال الرمز المكوّن من ستة أرقام، وما يجب التحقق منه إذا لم يتصل الجهازان على شبكة Wi-Fi نفسها.']
+  },
+  '/a-propos': {
+    fr: ['À propos de Sendlyy : transfert direct de fichiers', 'Découvrez comment fonctionne Sendlyy : transfert direct de fichiers entre deux appareils par WebRTC, sans compte, sans installation et sans stockage serveur.'],
+    en: ['About Sendlyy: direct file transfer in the browser', 'Sendlyy sends files directly between two devices over WebRTC. Learn how it works and why it needs no account, no install and stores nothing on servers.'],
+    es: ['Acerca de Sendlyy: envío directo de archivos', 'Sendlyy envía archivos directamente entre dos dispositivos con WebRTC. Descubre cómo funciona y por qué no pide cuenta ni instalación ni guarda tus archivos.'],
+    de: ['Über Sendlyy: direkte Dateiübertragung im Browser', 'Sendlyy überträgt Dateien per WebRTC direkt zwischen zwei Geräten. So funktioniert es – ohne Konto, ohne Installation und ohne Speicherung auf Servern.'],
+    pt: ['Sobre o Sendlyy: envio direto de arquivos', 'O Sendlyy envia arquivos diretamente entre dois aparelhos por WebRTC. Veja como funciona e por que não exige conta nem instalação nem guarda seus arquivos.'],
+    it: ['Chi siamo: Sendlyy, trasferimento diretto di file', 'Sendlyy invia i file direttamente tra due dispositivi con WebRTC. Scopri come funziona e perché non richiede account, installazione né archiviazione su server.'],
+    zh: ['关于 Sendlyy：浏览器里的文件直传工具', 'Sendlyy 通过 WebRTC 在两台设备之间直接传输文件。了解它的工作原理，以及为什么无需账户、无需安装，文件也不会存储在服务器上。'],
+    ja: ['Sendlyyとは：ブラウザで直接ファイル転送', 'SendlyyはWebRTCで2台のデバイス間にファイルを直接送ります。仕組みと、アカウント不要・インストール不要・サーバーに保存しない理由を紹介します。'],
+    ar: ['حول Sendlyy: نقل مباشر للملفات عبر المتصفح', 'ينقل Sendlyy الملفات مباشرة بين جهازين عبر WebRTC. تعرّف على طريقة عمله ولماذا لا يحتاج إلى حساب أو تثبيت ولا يخزّن ملفاتك على الخوادم.']
+  },
+  '/privacy': {
+    fr: ['Politique de confidentialité et données traitées', 'Sendlyy ne crée pas de compte et ne stocke ni vos fichiers ni vos textes. Voici les données techniques limitées traitées pour établir et sécuriser la connexion.'],
+    en: ['Privacy Policy: what data Sendlyy processes', 'Sendlyy creates no accounts and does not store your files or text. See the limited technical data processed to establish and secure each connection.'],
+    es: ['Política de privacidad: qué datos trata Sendlyy', 'Sendlyy no crea cuentas ni almacena tus archivos o textos. Consulta los datos técnicos limitados que se tratan para establecer y proteger la conexión.'],
+    de: ['Datenschutz: Welche Daten Sendlyy verarbeitet', 'Sendlyy erstellt keine Konten und speichert weder Dateien noch Texte. Hier steht, welche begrenzten technischen Daten für die Verbindung verarbeitet werden.'],
+    pt: ['Política de privacidade: dados que o Sendlyy trata', 'O Sendlyy não cria contas nem armazena seus arquivos ou textos. Veja os dados técnicos limitados que são tratados para estabelecer e proteger a conexão.'],
+    it: ['Informativa sulla privacy: i dati trattati da Sendlyy', 'Sendlyy non crea account e non memorizza i tuoi file o testi. Ecco i dati tecnici limitati che vengono trattati per stabilire e proteggere la connessione.'],
+    zh: ['隐私政策：Sendlyy 处理哪些数据', 'Sendlyy 不创建用户账户，也不存储你传输的文件或文字。本页说明为建立并保护连接而处理的有限技术数据，以及这些数据的用途。'],
+    ja: ['プライバシーポリシー：取り扱うデータ', 'Sendlyyはアカウントを作成せず、転送するファイルやテキストの内容を保存しません。接続の確立と保護のために処理する限定的な技術データを説明します。'],
+    ar: ['سياسة الخصوصية: البيانات التي يعالجها Sendlyy', 'لا ينشئ Sendlyy حسابات ولا يخزّن ملفاتك أو نصوصك. تعرّف على البيانات التقنية المحدودة التي تُعالَج لإنشاء الاتصال بين الجهازين وتأمينه.']
+  },
+  '/terms': {
+    fr: ['Conditions d’utilisation du transfert de fichiers', 'Conditions d’utilisation de Sendlyy : objet du service gratuit, usage licite, responsabilités, disponibilité et règles applicables aux transferts directs.'],
+    en: ['Terms of Use for the Sendlyy file transfer service', 'Sendlyy terms of use: what the free service does, lawful use of files you are allowed to share, responsibilities, availability and transfer rules.'],
+    es: ['Términos de uso del servicio de envío de archivos', 'Términos de uso de Sendlyy: objeto del servicio gratuito, uso legal con archivos que puedes compartir, responsabilidades, disponibilidad y reglas.'],
+    de: ['Nutzungsbedingungen für die Dateiübertragung', 'Nutzungsbedingungen von Sendlyy: Gegenstand des kostenlosen Dienstes, rechtmäßige Nutzung, Verantwortlichkeiten, Verfügbarkeit und Regeln für Übertragungen.'],
+    pt: ['Termos de uso do serviço de envio de arquivos', 'Termos de uso do Sendlyy: objetivo do serviço gratuito, uso legal com arquivos que você pode compartilhar, responsabilidades, disponibilidade e regras.'],
+    it: ['Termini di utilizzo del servizio di invio file', 'Termini di utilizzo di Sendlyy: oggetto del servizio gratuito, uso lecito con file che puoi condividere, responsabilità, disponibilità e regole.'],
+    zh: ['使用条款：Sendlyy 文件传输服务', 'Sendlyy 使用条款：免费服务的内容、合法使用并只传输你有权分享的文件、各方责任、服务可用性以及适用于传输的规则。'],
+    ja: ['利用規約：Sendlyyファイル転送サービス', 'Sendlyyの利用規約。無料サービスの内容、共有する権利のあるファイルだけを合法的に扱うこと、責任の範囲、提供状況、転送に関するルールを定めています。'],
+    ar: ['شروط استخدام خدمة Sendlyy لنقل الملفات', 'شروط استخدام Sendlyy: موضوع الخدمة المجانية، والاستخدام القانوني للملفات التي يحق لك مشاركتها، والمسؤوليات، وتوفّر الخدمة، وقواعد النقل.']
+  },
+  '/contact': {
+    en: ['Contact Sendlyy: report a bug or suggest a feature', 'Contact the Sendlyy project: report a bug or suggest an improvement through the public GitHub tracker, without posting personal data or private files.'],
+    es: ['Contacto: informa de un error o propón una mejora', 'Contacta con el proyecto Sendlyy: informa de un error o propón una mejora en el registro público de GitHub, sin publicar datos personales ni archivos.'],
+    de: ['Kontakt: Fehler melden oder Verbesserung vorschlagen', 'Kontakt zum Sendlyy-Projekt: Fehler melden oder Verbesserungen vorschlagen – über den öffentlichen GitHub-Tracker und ohne persönliche Daten zu veröffentlichen.'],
+    pt: ['Contato: relate um erro ou sugira uma melhoria', 'Fale com o projeto Sendlyy: relate um erro ou sugira uma melhoria no rastreador público do GitHub, sem publicar dados pessoais nem arquivos privados.'],
+    it: ['Contatti: segnala un bug o proponi un miglioramento', 'Contatta il progetto Sendlyy: segnala un bug o proponi un miglioramento nel tracker GitHub pubblico, senza pubblicare dati personali né file privati.'],
+    zh: ['联系我们：报告问题或提出改进建议', '联系 Sendlyy 项目：可通过公开的 GitHub 跟踪器报告问题或提出改进建议，请不要在其中公开个人数据或私人文件。'],
+    ja: ['お問い合わせ：不具合の報告と改善の提案', 'Sendlyyプロジェクトへのお問い合わせ。不具合の報告や改善の提案は公開GitHubトラッカーから送れます。個人情報や非公開ファイルは載せないでください。'],
+    ar: ['اتصل بنا: أبلغ عن خلل أو اقترح تحسينًا', 'تواصل مع مشروع Sendlyy: أبلغ عن خلل أو اقترح تحسينًا عبر متتبع GitHub العام، من دون نشر بيانات شخصية أو ملفات خاصة.']
+  }
+};
 
 function localizedPath(pathname, lang) {
   if (lang === 'fr') return pathname;
@@ -615,7 +673,7 @@ function renderJsonLd(page, lang) {
   const url = `${SITE_ORIGIN}${localizedPath(page.path, lang)}`;
   const home = `${SITE_ORIGIN}${localizedPath('/', lang)}`;
   const graph = [
-    { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: `${page.title} | ${SITE_NAME}`, description: page.description, inLanguage: LANGUAGE_LOCALES[lang], dateModified: updatedAt, isPartOf: { '@id': `${home}#website` } },
+    { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: `${page.metaTitle || page.title} | ${SITE_NAME}`, description: page.metaDescription || page.description, inLanguage: LANGUAGE_LOCALES[lang], dateModified: updatedAt, isPartOf: { '@id': `${home}#website` } },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: COPY[lang].home, item: home }, { '@type': 'ListItem', position: 2, name: page.title, item: url }] }
   ];
   if (page.kind === 'guide') graph.push({ '@type': 'TechArticle', headline: page.title, description: page.description, dateModified: updatedAt, inLanguage: LANGUAGE_LOCALES[lang], mainEntityOfPage: { '@id': `${url}#webpage` }, author: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN }, publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN } });
@@ -673,7 +731,10 @@ function renderTable(table) {
 }
 
 function renderSeoPageDocument(page, lang = 'fr') {
-  const p = localizePage(page, lang);
+  const p = { ...localizePage(page, lang) };
+  const [metaTitle = p.title, metaDescription = p.description] = PAGE_META[page.path]?.[lang] || [];
+  p.metaTitle = metaTitle;
+  p.metaDescription = metaDescription;
   const i = I18N[lang] || I18N.en;
   const c = COPY[lang] || COPY.en;
   const canonicalPath = localizedPath(page.path, lang);
@@ -685,7 +746,7 @@ function renderSeoPageDocument(page, lang = 'fr') {
   const shots = page.kind === 'guide' ? renderGuideShots(lang) : '';
   const faq = p.faq?.length ? `<section class="content-section" aria-labelledby="faq-title"><h2 id="faq-title">${escapeHtml(c.faq)}</h2><div class="faq-list">${p.faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</div></section>` : '';
   const related = p.related?.length ? `<aside class="related" aria-labelledby="related-title"><h2 id="related-title">${escapeHtml(c.related)}</h2><div class="related-grid">${p.related.map(pathname => `<a href="${localLink(pathname)}">${escapeHtml(localizedTitle(SEO_PAGES.get(pathname), lang))}<span>${escapeHtml(c.read)}</span></a>`).join('')}</div></aside>` : '';
-  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.title)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(p.description)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20261204-2"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(p.title)}"><meta property="og:description" content="${escapeHtml(p.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(OG_IMAGE_ALT[lang] || OG_IMAGE_ALT.en)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(p.title)}"><meta name="twitter:description" content="${escapeHtml(p.description)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="nav-logo" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}">📡 Send<span class="dot">lyy</span></a><div class="nav-right"><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="nav-cta" href="/app">${escapeHtml(c.launch)} →</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${shots}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer" role="contentinfo"><div class="footer-inner"><span>${escapeHtml(i.footerRights)}</span><nav class="footer-links" aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a><a href="/app">${escapeHtml(i.footerApp)}</a></nav></div></footer></body></html>`;
+  return `<!doctype html><html lang="${lang}" dir="${i.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(metaTitle)} | ${SITE_NAME}</title><meta name="description" content="${escapeHtml(metaDescription)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"><meta name="author" content="Sendlyy"><meta name="theme-color" content="#6c63ff"><link rel="canonical" href="${canonical}">${alternateLinks(page.path)}<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/content.css?v=20261204-2"><meta property="og:type" content="article"><meta property="og:site_name" content="Sendlyy"><meta property="og:locale" content="${LANGUAGE_LOCALES[lang].replace('-', '_')}"><meta property="og:title" content="${escapeHtml(metaTitle)}"><meta property="og:description" content="${escapeHtml(metaDescription)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE_ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(OG_IMAGE_ALT[lang] || OG_IMAGE_ALT.en)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(metaTitle)}"><meta name="twitter:description" content="${escapeHtml(metaDescription)}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png"><script type="application/ld+json">${renderJsonLd(p, lang)}</script></head><body data-page-path="${page.path}" data-page-kind="${page.kind}"><a class="skip-link" href="#contenu">${escapeHtml(c.skip)}</a><header class="site-header"><nav aria-label="${escapeHtml(c.navMain)}"><a class="nav-logo" href="${homePath}" aria-label="Sendlyy — ${escapeHtml(c.home)}">📡 Send<span class="dot">lyy</span></a><div class="nav-right"><div class="language-control"><label for="content-language">${escapeHtml(c.language)}</label><select id="content-language" aria-label="${escapeHtml(c.language)}" onchange="location.href=this.value">${renderLanguageOptions(page.path, lang)}</select></div><a class="nav-cta" href="/app">${escapeHtml(c.launch)} →</a></div></nav></header><main id="contenu"><div class="page-shell"><nav class="breadcrumb" aria-label="${escapeHtml(c.breadcrumb)}"><a href="${homePath}">${escapeHtml(c.home)}</a><span aria-hidden="true">/</span><span>${escapeHtml(p.title)}</span></nav><header class="page-hero"><p class="eyebrow">${escapeHtml(p.eyebrow)}</p><h1>${escapeHtml(p.heading)}</h1><p class="lead">${escapeHtml(p.lead)}</p><div class="hero-actions"><a class="button" href="/app">${escapeHtml(c.start)}</a><a class="text-link" href="${localLink('/aide')}">${escapeHtml(c.needHelp)}</a></div></header><div class="article-layout"><article>${steps}${shots}${sections}${faq}</article></div>${related}<section class="final-cta" aria-labelledby="cta-title"><p>${escapeHtml(c.promise)}</p><h2 id="cta-title">${escapeHtml(c.ready)}</h2><a class="button" href="/app">${escapeHtml(c.open)}</a></section></div></main><footer class="site-footer" role="contentinfo"><div class="footer-inner"><span>${escapeHtml(i.footerRights)}</span><nav class="footer-links" aria-label="${escapeHtml(c.navSecondary)}"><a href="${localLink('/a-propos')}">${escapeHtml(i.footerAbout)}</a><a href="${localLink('/aide')}">${escapeHtml(i.footerHelp)}</a><a href="${localLink('/privacy')}">${escapeHtml(i.footerPrivacy)}</a><a href="${localLink('/terms')}">${escapeHtml(i.footerTerms)}</a><a href="${localLink('/contact')}">${escapeHtml(i.footerContact)}</a><a href="/app">${escapeHtml(i.footerApp)}</a></nav></div></footer></body></html>`;
 }
 
 function getModifiedDate(pathname, lang = 'fr') {
@@ -730,17 +791,19 @@ function renderHomePage(lang) {
   const homePath = localizedPath('/', lang);
   const canonical = `${SITE_ORIGIN}${homePath}`;
   const plainTitle = i.heroTitle.replace(/<[^>]+>/g, '');
+  const metaTitle = i.homeMetaTitle || plainTitle;
+  const metaDescription = i.homeMetaDesc || i.heroSub;
   let html = getLandingTemplate();
 
   html = html.replace(/<html\s+lang=["']fr["']\s+dir=["']ltr["']>/i, `<html lang="${lang}" dir="${i.dir}">`);
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(plainTitle)} | Sendlyy</title>`);
-  html = replaceMeta(html, 'name', 'description', i.heroSub);
-  html = replaceMeta(html, 'property', 'og:title', plainTitle);
-  html = replaceMeta(html, 'property', 'og:description', i.heroSub);
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(metaTitle)} | Sendlyy</title>`);
+  html = replaceMeta(html, 'name', 'description', metaDescription);
+  html = replaceMeta(html, 'property', 'og:title', metaTitle);
+  html = replaceMeta(html, 'property', 'og:description', metaDescription);
   html = replaceMeta(html, 'property', 'og:locale', LANGUAGE_LOCALES[lang].replace('-', '_'));
   html = replaceMeta(html, 'property', 'og:url', canonical);
-  html = replaceMeta(html, 'name', 'twitter:title', plainTitle);
-  html = replaceMeta(html, 'name', 'twitter:description', i.heroSub);
+  html = replaceMeta(html, 'name', 'twitter:title', metaTitle);
+  html = replaceMeta(html, 'name', 'twitter:description', metaDescription);
   html = replaceMeta(html, 'property', 'og:image:alt', OG_IMAGE_ALT[lang] || OG_IMAGE_ALT.en);
   html = html.replace(/(<link\s+rel=["']canonical["']\s+href=["'])[^"']*(["'][^>]*>)/i, `$1${canonical}$2`);
 

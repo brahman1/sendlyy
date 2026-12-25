@@ -242,12 +242,12 @@ module.exports = {
   },
 
   '/transfert-fichier-android-iphone': {
-    updatedAt,
+    updatedAt: '2026-12-25',
     eyebrow: 'Android → iPhone',
-    title: 'Pasar fotos de Android a iPhone sin cable ni app',
-    heading: '¿Cómo pasar fotos de Android a iPhone sin ordenador?',
-    description: 'Pasa fotos de Android a iPhone gratis desde el navegador: sin app, sin PC y sin Bluetooth. Elige las fotos, escanea un QR y guárdalas en el iPhone.',
-    lead: 'Quieres enviar fotos de Android a iPhone y descubres que el Bluetooth no funciona entre ellos y que AirDrop es solo de Apple. Con Sendlyy puedes pasar fotos de Android a iPhone sin ordenador y sin instalar ninguna aplicación: los dos móviles abren una página web, se conectan por la misma Wi-Fi y las fotos viajan directamente. También sirve para vídeos, PDF y otros archivos.',
+    title: 'Cómo pasar fotos de Android a iPhone sin cable ni app',
+    heading: 'Cómo pasar fotos de Android a iPhone sin cable, sin app y sin cuenta',
+    description: 'Para pasar fotos de Android a iPhone, abre Sendlyy en los dos móviles, escanea el QR y envía. Sin cable, sin app y sin cuenta: gratis y por la misma Wi-Fi.',
+    lead: 'Para pasar fotos de un Android a un iPhone no necesitas cable, ordenador ni aplicación: abre sendlyy.net en los dos móviles, pulsa Recibir en el iPhone, escanea el código QR con el Android, elige las fotos y envíalas. Las imágenes van directamente de un teléfono al otro por la misma Wi-Fi, sin crear una cuenta y sin subirse a ninguna nube. El Bluetooth no funciona entre Android y iPhone y AirDrop es solo de Apple; por eso el navegador es el camino más corto. También sirve para vídeos, PDF y otros archivos.',
     steps: [
       ['En el iPhone: pulsa Recibir', 'Abre sendlyy.net en Safari y elige Recibir. Aparecen un código QR y un código de 6 dígitos.'],
       ['En el Android: escanea el QR', 'Apunta la cámara del Android al código del iPhone y abre el enlace. O abre Sendlyy, pulsa Enviar y escribe el código.'],
@@ -255,6 +255,11 @@ module.exports = {
       ['Guárdalas en el iPhone', 'Cada foto aparece en Safari con una vista previa y un botón Descargar. Después pásala a la app Fotos (te lo explicamos abajo).']
     ],
     sections: [
+      {
+        title: 'Pasar fotos de Android a iPhone: lo que necesitas',
+        paragraphs: ['Solo hacen falta los dos móviles, cada uno con su navegador (Chrome en el Android, Safari en el iPhone), y que ambos estén conectados a la misma red Wi-Fi. No hay que instalar nada, ni registrarse, ni emparejar los teléfonos: el código QR que muestra el iPhone es lo único que los une, y caduca a los 15 minutos.', 'Las fotos no se suben a un servidor: pasan de un móvil al otro por una conexión directa y cifrada (WebRTC), y Sendlyy no guarda copia ni historial. Por eso los dos teléfonos tienen que estar encendidos y con la página abierta a la vez; no es un enlace que puedas abrir mañana.'],
+        bullets: ['Sin cable ni adaptador USB-C a Lightning', 'Sin ordenador intermedio', 'Sin instalar aplicaciones en ninguno de los dos móviles', 'Sin cuenta, sin correo y sin nube', 'Gratis']
+      },
       {
         title: 'Por qué el Bluetooth no sirve entre Android y iPhone',
         paragraphs: ['Si te preguntas cómo pasar archivos por Bluetooth de Android a iPhone, la respuesta corta es que no se puede: el iPhone no acepta archivos enviados por Bluetooth desde un Android. Su Bluetooth sirve para auriculares, relojes o el coche, y para AirDrop entre dispositivos Apple.', 'Sendlyy usa la Wi-Fi a través del navegador, que ambos sistemas entienden sin emparejamiento.']
@@ -279,7 +284,7 @@ module.exports = {
       }
     ],
     faq: [
-      ['¿Cómo pasar fotos de Android a iPhone sin PC?', 'Pulsa Recibir en el iPhone, escanea el QR con el Android, elige las fotos y pulsa Enviar. No hace falta ordenador.'],
+      ['¿Cómo pasar fotos de un Android a un iPhone?', 'Abre sendlyy.net en los dos móviles con la misma Wi-Fi. Pulsa Recibir en el iPhone, escanea el QR con el Android, elige las fotos y pulsa Enviar. No hace falta cable, ordenador ni cuenta.'],
       ['¿Hay que instalar una app para pasar fotos de Android a iPhone?', 'No. Sendlyy funciona en Safari y en Chrome, sin instalar nada en ninguno de los dos móviles.'],
       ['¿Se puede pasar fotos de Android a iPhone por Bluetooth?', 'No. El iPhone no recibe archivos por Bluetooth desde Android. Sendlyy usa la Wi-Fi a través del navegador.'],
       ['¿Las fotos pierden calidad?', 'No. Sendlyy no comprime las fotos: el iPhone recibe el mismo archivo que se seleccionó en el Android.'],
