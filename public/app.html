@@ -35,7 +35,7 @@
       --accent2:    #a78bfa;
       --success:    #34d399;
       --text:       #e2e8f0;
-      --muted:      #64748b;
+      --muted:      #94a3b8;
       --radius:     18px;
     }
 
@@ -136,6 +136,16 @@
       background: rgba(108, 99, 255, 0.1); padding: 8px 12px; border-radius: 8px;
     }
 
+    .qr-code {
+      display: flex; align-items: baseline; justify-content: center; gap: 10px;
+      margin-top: 12px; color: var(--muted); font-size: .78rem; font-weight: 600;
+    }
+    .qr-code[hidden] { display: none; }
+    .qr-code strong {
+      direction: ltr; color: var(--text); font-size: 1.6rem; font-weight: 800;
+      letter-spacing: .14em; font-variant-numeric: tabular-nums;
+    }
+
     .instruction {
       background: var(--surface2); border: 1px solid var(--border);
       border-radius: 12px; padding: 14px 16px;
@@ -169,6 +179,18 @@
       opacity: .92; transform: translateY(-1px);
       box-shadow: 0 6px 18px rgba(108,99,255,.35);
     }
+    .panel-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .send-here-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 10px;
+      background: var(--surface2); color: var(--text);
+      border: 1px solid var(--border); cursor: pointer;
+      font-size: .82rem; font-weight: 600; font-family: inherit;
+      transition: border-color .2s, background .2s;
+    }
+    .send-here-btn:hover { border-color: var(--accent); }
+    .panel-files.dragover { outline: 2px dashed var(--accent); outline-offset: 8px; border-radius: var(--radius); }
+    .file-card.sent .size { color: var(--accent2); }
     .download-all-btn:disabled {
       opacity: .5; cursor: not-allowed; transform: none;
     }
@@ -291,7 +313,7 @@
 
   <header>
     <a href="/" class="logo" aria-label="Sendlyy — Accueil">
-      📡 Send<span class="logo-dot">lyy</span>
+      <svg class="logo-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M7 17 17 7"/><path d="M9 7h8v8"/><path d="M4 12v6a2 2 0 0 0 2 2h6"/></svg> Send<span class="logo-dot">lyy</span>
     </a>
     <div class="header-right">
       <select id="lang-sel" aria-label="Langue" onchange="changeLang(this.value)">
@@ -318,6 +340,7 @@
         <div class="qr-title" id="qr-label">📱 Scannez pour envoyer</div>
         <div id="qr-container" role="img" aria-label="QR Code"></div>
         <div class="qr-url" id="qr-url">Génération…</div>
+        <div class="qr-code" id="qr-code-box" hidden><span data-i18n="appCodeLabel">Code</span><strong id="qr-code"></strong></div>
         <!-- NOUVEAU BOUTON COPIER -->
         <button id="copy-link-btn" class="btn-secondary" style="margin-top: 12px; padding: 6px 14px; font-size: 0.75rem; font-weight: 500; border-radius: 8px; cursor: pointer; background: var(--surface2); color: var(--text); border: 1px solid var(--border); transition: border-color .2s;" onclick="copyLink()">
           🔗 <span id="copy-text" data-i18n="appCopyLink">Copier le lien</span>
@@ -333,6 +356,16 @@
     <section class="panel-files" aria-label="Fichiers reçus">
       <div class="panel-files-header">
         <h2><span id="file-count">0</span> <span id="files-label">fichier(s) reçu(s)</span></h2>
+        <div class="panel-actions">
+        <button id="send-here-btn" class="send-here-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span data-i18n="appSendHere">Envoyer depuis cet appareil</span>
+        </button>
+        <input type="file" id="send-here-input" multiple hidden />
         <button id="download-all-btn" class="download-all-btn" style="display: none;" onclick="downloadAllFiles()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -341,6 +374,7 @@
           </svg>
           <span id="download-all-text">Télécharger tout</span>
         </button>
+        </div>
       </div>
       <div id="files-grid">
         <div id="empty-state" aria-live="polite">
@@ -357,13 +391,15 @@
 
   <div id="toast" role="alert" aria-live="assertive"></div>
 
-  <script src="/i18n.js?v=20261224-1"></script>
+  <script src="/i18n.js?v=20261225-1"></script>
   <script src="/connection-help.js?v=20261204-2"></script>
+  <script src="/receive-engine.js?v=20261225-1"></script>
+  <script src="/send-engine.js?v=20261225-1"></script>
   <script>
   const CHUNK_SIZE = 64 * 1024;
   let ws, pc;
   let receiveBuffer = [], receiveSize = 0, incomingMeta = null;
-  let fileCount = 0, inProgressCard = null;
+  let fileCount = 0;
   let wsConnecting = false; // guard against reconnect loop
   let receivedFiles = [];
 
@@ -465,6 +501,9 @@
 
     qrUrl.textContent = senderUrlWithLang.replace(/^https?:\/\//, '');
     qrUrl.setAttribute('data-full-url', senderUrlWithLang);
+    // The same code, readable from across the room, for typing on the other device.
+    document.getElementById('qr-code').textContent = `${roomId.slice(0, 3)} ${roomId.slice(3)}`;
+    document.getElementById('qr-code-box').hidden = false;
     const qrSize = window.innerWidth >= 1800 ? 320
                  : window.innerWidth >= 1200 ? 280
                  : 220;
@@ -481,7 +520,7 @@
   // A room lives 15 minutes. When it is gone and nothing is connected, show a
   // fresh code instead of a dead one, but only while someone is looking.
   async function renewRoom() {
-    if (renewing || dataChannelOpen || currentFile) return;
+    if (renewing || dataChannelOpen || rx.busy()) return;
     if (document.hidden) {
       document.addEventListener('visibilitychange', renewRoom, { once: true });
       return;
@@ -565,137 +604,51 @@
     pc.onicecandidate = ({ candidate }) => {
       if (candidate) ws.send(JSON.stringify({ type: 'ice-candidate', candidate }));
     };
-    pc.ondatachannel = ({ channel }) => setupDataChannel(channel);
+    pc.ondatachannel = ({ channel }) => {
+      if (channel.label === 'file-transfer-back') tx.setChannel(channel);
+      else setupDataChannel(channel);
+    };
     // Direct P2P only: if the local network blocks it, explain how to fix it.
     SendlyyHelp.watch(pc, () => dataChannelOpen, { countFailure: true });
   }
 
   // ── DataChannel ───────────────────────────────────────────────────────────────
   let dataChannelOpen = false;
-  let currentFile = null;
-  let currentSink = null;
-  let currentReceivedSize = 0;
-
-  // ── Where received bytes go ──────────────────────────────────────────────────
-  // Small files stay in memory. Large ones are written to the browser's private
-  // disk storage (OPFS) while they arrive, so a multi-gigabyte video does not
-  // have to fit in RAM. Nothing leaves this device either way.
-  const DISK_THRESHOLD = 32 * 1024 * 1024;
-  const DISK_FLUSH = 4 * 1024 * 1024;
   const ZIP_MAX_BYTES = 300 * 1024 * 1024;
-  const DISK_DIR_PREFIX = 'sendlyy-rx-';
-  let diskDir = null;
-  let diskFree = 0;
-  let diskSeq = 0;
 
-  async function initDiskStorage() {
-    try {
-      if (!navigator.storage?.getDirectory || !('createWritable' in FileSystemFileHandle.prototype)) return;
-      const root = await navigator.storage.getDirectory();
-      // Remove what earlier sessions left behind (older than a day).
-      for await (const [name] of root.entries()) {
-        const created = Number(name.slice(DISK_DIR_PREFIX.length));
-        if (name.startsWith(DISK_DIR_PREFIX) && Date.now() - created > 86400000) {
-          root.removeEntry(name, { recursive: true }).catch(() => {});
-        }
-      }
-      const dirName = DISK_DIR_PREFIX + Date.now();
-      const dir = await root.getDirectoryHandle(dirName, { create: true });
-      const { quota = 0, usage = 0 } = await navigator.storage.estimate();
-      diskFree = quota - usage;
-      diskDir = dir;
-      window.addEventListener('pagehide', () => { root.removeEntry(dirName, { recursive: true }).catch(() => {}); });
-    } catch {
-      diskDir = null;
-    }
-  }
-
-  function memorySink() {
-    return {
-      chunks: [],
-      write(data) { this.chunks.push(data); },
-      async finish(mime) { return new Blob(this.chunks, { type: mime }); },
-      abort() { this.chunks = []; }
-    };
-  }
-
-  function diskSink(size) {
-    const fileName = `f${diskSeq += 1}`;
-    let pending = [];
-    let pendingBytes = 0;
-    let writable = null;
-    let handle = null;
-    let chain = (async () => {
-      handle = await diskDir.getFileHandle(fileName, { create: true });
-      writable = await handle.createWritable();
-    })();
-    chain.catch(() => {});
-    const flush = () => {
-      if (!pending.length) return;
-      const parts = pending;
-      pending = []; pendingBytes = 0;
-      chain = chain.then(() => writable.write(new Blob(parts)));
-      chain.catch(() => {});
-    };
-    diskFree -= size;
-    return {
-      write(data) {
-        pending.push(data);
-        pendingBytes += data.byteLength;
-        if (pendingBytes >= DISK_FLUSH) flush();
-      },
-      async finish(mime) {
-        flush();
-        await chain;
-        await writable.close();
-        const file = await handle.getFile();
-        return file.slice(0, file.size, mime);
-      },
-      abort() {
-        pending = [];
-        diskFree += size;
-        chain.then(() => writable.abort(), () => {}).catch(() => {})
-          .then(() => diskDir.removeEntry(fileName)).catch(() => {});
-      }
-    };
-  }
-
-  function createSink(meta) {
-    const size = Number(meta.size) || 0;
-    if (diskDir && size >= DISK_THRESHOLD && size * 1.1 < diskFree) return diskSink(size);
-    return memorySink();
-  }
-
-  function dropCurrentFile() {
-    if (currentSink) currentSink.abort();
-    currentFile = null; currentSink = null; currentReceivedSize = 0;
-  }
-
-  // Runs after the last byte: the next file may already be arriving meanwhile.
-  async function completeFile(channel, meta, sink, card) {
-    let blob;
-    try {
-      blob = await sink.finish(meta.mime || 'application/octet-stream');
-    } catch (err) {
-      console.error('[receive] Could not store file:', meta.name, err);
-      sink.abort();
+  // ── Receiving: the shared engine stores the bytes, this page shows the cards ──
+  const rx = SendlyyReceive.create({
+    onStart(meta) {
+      setStatus('receiving', `${t('appReceiving')} : ${meta.name}`);
+      flash.classList.add('active');
+      setTimeout(() => flash.classList.remove('active'), 400);
+      return createInProgressCard(meta);
+    },
+    onProgress(card, pct) {
+      card?.querySelector('.progress-bar')?.style.setProperty('width', pct + '%');
+    },
+    onDone(card, blob, meta) {
+      finalizeCard(card, blob, meta);
+      receivedFiles.push({ name: meta.name, blob });
+      updateDownloadAllButton();
+      fileCount++;
+      fileCountEl.textContent = fileCount;
+      if (!rx.busy()) setStatus('linked', 'appLinked');
+      showToast(t('appReceived'));
+      SendlyyHelp.report('transfer_ok');
+    },
+    onFail(card, meta) {
       const sizeEl = card?.querySelector('.size');
       if (sizeEl) sizeEl.textContent = '⚠️ ' + fmt(meta.size);
       card?.querySelector('.progress-bar-wrap')?.remove();
       SendlyyHelp.report('transfer_failed');
-      return;
+    },
+    // A file interrupted or restarted: its unfinished card goes away.
+    onDrop(card) {
+      card?.remove();
+      if (!filesGrid.querySelector('.file-card')) emptyState.style.display = '';
     }
-    finalizeCard(card, blob, meta);
-    receivedFiles.push({ name: meta.name, blob });
-    updateDownloadAllButton();
-    // ACK back over the DataChannel: the sender moves on to the next file.
-    try { channel.send(JSON.stringify({ type: 'file-ack', id: meta.id })); } catch {}
-    fileCount++;
-    fileCountEl.textContent = fileCount;
-    if (!currentFile) setStatus('linked', 'appLinked');
-    showToast(t('appReceived'));
-    SendlyyHelp.report('transfer_ok');
-  }
+  });
 
   function setupDataChannel(channel) {
     channel.binaryType = 'arraybuffer';
@@ -703,65 +656,76 @@
       dataChannelOpen = true;
       SendlyyHelp.connected();
       setStatus('linked', 'appLinked');
-      dropCurrentFile();
+      rx.reset();
+      // This page can send too: the other page answers by opening a channel for that direction.
+      try { channel.send(JSON.stringify({ type: 'hello', twoWay: true })); } catch {}
     };
     channel.onclose = () => {
-      if (currentFile) SendlyyHelp.report('transfer_failed');
+      if (rx.busy()) SendlyyHelp.report('transfer_failed');
       dataChannelOpen = false;
       setStatus('waiting', 'appWaiting');
-      dropCurrentFile();
+      rx.reset();
     };
-
-    channel.onmessage = ({ data }) => {
-      if (typeof data === 'string') {
-        try {
-          const msg = JSON.parse(data);
-
-          if (msg.type === 'file-start') {
-            // A file restarted after an interruption: drop its unfinished card.
-            if (inProgressCard) inProgressCard.remove();
-            dropCurrentFile();
-            currentFile = msg;
-            currentSink = createSink(msg);
-            inProgressCard = createInProgressCard(currentFile);
-            setStatus('receiving', `${t('appReceiving')} : ${currentFile.name}`);
-            flash.classList.add('active');
-            setTimeout(() => flash.classList.remove('active'), 400);
-          } else if (msg.type === 'file-end') {
-            if (currentFile && currentFile.id === msg.id) {
-              const meta = currentFile, sink = currentSink, card = inProgressCard;
-              currentFile = null; currentSink = null; currentReceivedSize = 0;
-              inProgressCard = null;
-              completeFile(channel, meta, sink, card);
-            }
-          } else if (msg.name && msg.size) {
-            // Fallback for legacy simple header
-            dropCurrentFile();
-            currentFile = { id: 0, name: msg.name, size: msg.size, mime: msg.type };
-            currentSink = createSink(currentFile);
-            inProgressCard = createInProgressCard(currentFile);
-            setStatus('receiving', `${t('appReceiving')} : ${currentFile.name}`);
-          }
-        } catch {}
-      } else {
-        // Binary ArrayBuffer chunk
-        if (currentFile) {
-          currentSink.write(data);
-          currentReceivedSize += data.byteLength;
-          const pct = Math.min(100, Math.round(currentReceivedSize / currentFile.size * 100));
-          inProgressCard?.querySelector('.progress-bar')?.style.setProperty('width', pct + '%');
-
-          // Safety check for legacy mode without explicit file-end
-          if (!currentFile.type && currentReceivedSize >= currentFile.size) {
-            const meta = currentFile, sink = currentSink, card = inProgressCard;
-            currentFile = null; currentSink = null; currentReceivedSize = 0;
-            inProgressCard = null;
-            completeFile(channel, meta, sink, card);
-          }
-        }
-      }
-    };
+    channel.onmessage = ({ data }) => { rx.handle(channel, data); };
   }
+
+  // ── Sending from this device, over the channel the other page opens for it ────
+  const tx = SendlyySend.create({
+    onProgress(card, pct) {
+      card.querySelector('.progress-bar')?.style.setProperty('width', pct + '%');
+      card.querySelector('.size').textContent = `↑ ${t('appSending')} ${pct} %`;
+    },
+    onDone(card) {
+      card.querySelector('.progress-bar-wrap')?.remove();
+      card.querySelector('.size').textContent = `↑ ${t('appSent')} · ${card.dataset.size}`;
+      SendlyyHelp.report('transfer_ok');
+    },
+    onFail(card) {
+      card.querySelector('.progress-bar-wrap')?.remove();
+      card.querySelector('.size').textContent = `⚠️ ${t('appSendFailed')}`;
+    }
+  });
+
+  // Files can be queued before any device is connected: they leave as soon as one is.
+  function queueOutgoing(files) {
+    for (const file of files) {
+      const card = createInProgressCard({ name: file.name, size: file.size, mime: file.type });
+      card.classList.add('sent');
+      card.dataset.size = fmt(file.size);
+      card.querySelector('.size').textContent = tx.ready() ? `↑ ${fmt(file.size)}` : `↑ ${t('appQueued')}`;
+      tx.add(file, card);
+    }
+  }
+
+  const sendHereInput = document.getElementById('send-here-input');
+  document.getElementById('send-here-btn').addEventListener('click', () => sendHereInput.click());
+  sendHereInput.addEventListener('change', () => {
+    queueOutgoing([...sendHereInput.files]);
+    sendHereInput.value = '';
+  });
+
+  // Dropping files anywhere on the page sends them.
+  const filesPanel = document.querySelector('.panel-files');
+  let dragDepth = 0;
+  const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
+  window.addEventListener('dragenter', (event) => {
+    if (!hasFiles(event)) return;
+    dragDepth += 1;
+    filesPanel.classList.add('dragover');
+  });
+  window.addEventListener('dragleave', (event) => {
+    if (!hasFiles(event)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) filesPanel.classList.remove('dragover');
+  });
+  window.addEventListener('dragover', (event) => { if (hasFiles(event)) event.preventDefault(); });
+  window.addEventListener('drop', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth = 0;
+    filesPanel.classList.remove('dragover');
+    queueOutgoing([...event.dataTransfer.files]);
+  });
 
   // File names and shared text come from the other device: always escape them.
   function esc(value) {
@@ -968,7 +932,6 @@
     });
   }
 
-  initDiskStorage();
   init();
   </script>
 </body>

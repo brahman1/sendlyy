@@ -171,7 +171,7 @@
     const title = document.createElement('h2');
     title.id = 'connection-help-title';
     title.style.cssText = 'margin:0 0 8px;font-size:1.1rem';
-    title.textContent = '📡 ' + s.title;
+    title.textContent = s.title;
     const intro = document.createElement('p');
     intro.style.cssText = 'margin:0 0 12px;opacity:.85';
     intro.textContent = s.intro;

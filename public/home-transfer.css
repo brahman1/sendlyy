@@ -133,7 +133,8 @@
   /* This device already receives: only "Send" needs a button. */
   .has-receiver .transfer-choice-title,
   .has-receiver .transfer-card.receive { display: none; }
-  .has-receiver .scroll-down { display: none; }
+  .has-receiver .scroll-down,
+  .has-receiver .nav-cta { display: none; }
   .has-receiver .hero-receiver { display: block; min-height: 430px; }
 }
 
