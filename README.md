@@ -1,107 +1,92 @@
-# 📡 Sendlyy
+# Sendlyy
 
-> Transférez vos fichiers de votre téléphone à votre ordinateur **en quelques secondes** — sans câble, sans cloud, sans compte.
+Send files between two devices straight from the browser: phone to computer, computer to phone, or computer to computer. No app to install, no account, no upload to a cloud.
 
-[![Node](https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen)](https://nodejs.org)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+**Try it: [sendlyy.net](https://sendlyy.net)**
 
----
+![Sendlyy home page showing a QR code to connect a second device](docs/screenshot-home.jpg)
 
-## ✨ Fonctionnement
+## How it works
 
-1. Ouvrez `https://sendlyy.net/app` sur votre ordinateur
-2. Scannez le QR Code avec votre téléphone
-3. Choisissez un fichier et **glissez vers le haut**
-4. Le fichier apparaît instantanément sur l'ordinateur
+1. Open [sendlyy.net](https://sendlyy.net) on the first device. It shows a QR code and a 6-digit code.
+2. Scan the QR code with the second device, or open the site there and type the code.
+3. Pick files on either device. They travel directly between the two browsers over WebRTC.
 
-Le transfert est **100% P2P via WebRTC** — aucun fichier ne passe par le serveur.
+The server only introduces the two browsers to each other (signalling). File contents never pass through it and are never stored.
 
----
+## Features
 
-## 🚀 Production Cloudflare Workers
+- **Two-way**: once connected, either device can send files or text to the other.
+- **Large files**: files of 32 MB and more are written to disk as they arrive instead of being held in memory.
+- **Batches**: dozens of photos at once, with a "download all" ZIP up to 300 MB.
+- **Text and clipboard**: type or paste a link, a note or a screenshot to send it.
+- **Approval for typed codes**: a device that scans the QR code connects at once; a device that only typed the 6-digit code must be approved on the first device.
+- **9 languages**: French, English, Spanish, German, Portuguese, Italian, Chinese, Japanese, Arabic (right-to-left).
+- **Installable** as a web app on phones and computers.
 
-La production repose uniquement sur Cloudflare :
+## Limits
 
-- **Workers Static Assets** sert l’interface et les 126 pages HTML pré-rendues ;
-- **Durable Objects** isole les sessions temporaires et relaie la signalisation WebSocket ;
-- les fichiers restent transférés directement entre les navigateurs avec WebRTC ;
-- aucune requête de production ne dépend de Render.
+- **No relay server.** Sendlyy uses STUN only, on purpose: nothing is ever routed through a third party. If the two devices cannot reach each other directly (some guest Wi-Fi, VPNs, mobile data), the transfer cannot start and the page explains what to try.
+- **Sessions last 15 minutes**, then a new code is issued.
+- **Both pages must stay open** until the transfer ends. An interrupted file is sent again from the start.
+- Tested mainly on Chrome and Chromium browsers.
 
-Premier déploiement :
+## Privacy
 
-```bash
-npm install
-npx wrangler login
-npm run deploy:cloudflare
-```
+- Files and text go from one browser to the other, encrypted in transit by WebRTC (DTLS).
+- No account, no advertising cookies.
+- To find a direct route, each browser asks a public STUN server (Google's) for its own network address. That request carries no file data.
+- The server keeps anonymous daily counters (sessions created, transfers succeeded or failed, by language). No IP address, file name or file size is recorded. The site also loads Cloudflare Web Analytics.
 
-Ajoutez ensuite `sendlyy.net` et `www.sendlyy.net` dans **Workers & Pages → sendlyy → Settings → Domains & Routes**. Ne retirez les anciens enregistrements Render qu’après avoir contrôlé le domaine Cloudflare. La procédure complète se trouve dans [`CLOUDFLARE_DEPLOYMENT.md`](CLOUDFLARE_DEPLOYMENT.md).
+## Architecture
 
----
+| Part | Role |
+|---|---|
+| `worker/index.js` | Cloudflare Worker: routes, security headers, rate limits, and two Durable Objects (`Room` for signalling, `Stats` for counters) |
+| `public/app.html` | The page that shows the QR code and receives |
+| `public/sender.html` | The page opened by the second device |
+| `public/send-engine.js`, `public/receive-engine.js` | File transfer over a WebRTC data channel (chunking, back-pressure, acknowledgements) |
+| `seo-pages.js`, `seo-guides/` | Guides and static pages, pre-rendered in 9 languages at build time |
+| `server.js` | Local Node/Express mirror of the Worker, for development and tests |
+| `mobile/` | Capacitor app for iOS and Android (see [docs/mobile-app.md](docs/mobile-app.md)) |
 
-## 🛠️ Développement local
+Production runs entirely on the Cloudflare Workers free plan: static assets plus Durable Objects.
+
+## Run it locally
 
 ```bash
 npm install
 node server.js
-# Ouvrez http://localhost:3000
+# open http://localhost:3000
 ```
 
-Pour reproduire exactement l’environnement Cloudflare :
+To run the real Worker locally:
 
 ```bash
 npm run dev:cloudflare
 ```
 
----
+## Tests
 
-## 📁 Structure du projet
-
-```
-sendlyy/
-├── server.js           # Serveur Express + signaling WebSocket
-├── package.json
-├── wrangler.jsonc      # Configuration Workers, assets et Durable Objects
-├── worker/index.js     # Routes Cloudflare et signalisation WebSocket
-├── .env.example        # Template variables d'environnement
-├── .gitignore
-└── public/
-    ├── landing.html    # Page d'accueil SEO (/)
-    ├── app.html        # Interface ordinateur (/app)
-    ├── sender.html     # Interface téléphone (/s/:roomId)
-    ├── i18n.js         # Traductions 9 langues, sans géolocalisation IP
-    ├── content.css     # Styles des guides et pages de confiance
-    ├── ads.txt         # Vendeurs publicitaires autorisés (vide par défaut)
-    └── og-image.png    # Image Open Graph (réseaux sociaux)
-├── seo-pages.js        # Contenu SSR des guides, pages légales et d'aide
-├── scripts/build-cloudflare.js # Pré-rendu du site pour Workers
-├── scripts/cloudflare-check.js # Test local Worker + WebSockets
-└── scripts/seo-check.js        # Contrôles automatisés des signaux SEO
+```bash
+npm test
 ```
 
----
+This checks the guide content and SEO signals, builds the site, exercises the Worker (routes, WebSocket relay, rate limits), and drives a real browser through a two-way transfer, comparing SHA-256 hashes on arrival. The transfer test needs Chrome or Edge installed and is skipped otherwise.
 
-## 🌍 Langues supportées
+## Deploy your own
 
-🇫🇷 Français · 🇬🇧 English · 🇪🇸 Español · 🇩🇪 Deutsch · 🇧🇷 Português · 🇮🇹 Italiano · 🇨🇳 中文 · 🇯🇵 日本語 · 🇸🇦 العربية
+```bash
+npx wrangler login
+npm run deploy:cloudflare
+```
 
-*La langue de Sendlyy s'adapte aux préférences du navigateur et au fuseau horaire, sans service externe de géolocalisation IP.*
+Change the domain in `wrangler.jsonc` first. Details: [docs/cloudflare-deployment.md](docs/cloudflare-deployment.md) (in French).
 
----
+## Contributing
 
-## 🔒 Sécurité & Vie privée
+Issues and pull requests are welcome, in English or French. Please run `npm test` before opening a pull request.
 
-- **Aucun fichier** ne transite par le serveur
-- **Chiffrement E2E** WebRTC (DTLS/SRTP)
-- **Aucun compte** requis
-- **Sessions éphémères** : nettoyage automatique après 15 minutes
+## License
 
-## 🔎 Référencement Google
-
-Exécutez `npm run check:seo` avant chaque déploiement, puis suivez la procédure de `GOOGLE_SEARCH_CONSOLE.md` après la mise en ligne.
-
----
-
-## 📄 Licence
-
-MIT — libre d'utilisation, de modification et de distribution.
+[MIT](LICENSE). The bundled Inter font is under the SIL Open Font License (`public/fonts/OFL.txt`).

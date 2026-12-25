@@ -1,7 +1,13 @@
 {
   "name": "sendlyy",
   "version": "1.0.0",
-  "description": "Sendlyy — Transfert instantané de fichiers téléphone → PC, sans cloud",
+  "description": "Sendlyy — direct browser-to-browser file transfer over WebRTC, no cloud, no account",
+  "license": "MIT",
+  "homepage": "https://sendlyy.net",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brahman1/droplocal.git"
+  },
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
